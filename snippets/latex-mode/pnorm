@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: p-Norm ||x||_p
+# key: pnorm
+# --
+\left\| $1 \right\|_{${2:p}} $0

@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: widetilde
+# key: til
+# --
+\widetilde{${1:}}$0

@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: rm
+# key: rm
+# --
+\rm{${1}}$0

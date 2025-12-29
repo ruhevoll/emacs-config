@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: 3-Vector (Column)
+# key: 3vec
+# --
+\begin{bmatrix} $1 \\\\ $2 \\\\ $3 \end{bmatrix} $0

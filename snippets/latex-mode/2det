@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# name: 2x2 Determinant
+# key: 2det
+# --
+\begin{vmatrix}
+  $1 & $2 \\\\
+  $3 & $4
+\end{vmatrix} $0

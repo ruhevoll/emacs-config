@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# name: 2x2 Matrix
+# key: 2mat
+# --
+\begin{bmatrix}
+  $1 & $2 \\\\
+  $3 & $4
+\end{bmatrix} $0

@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Transpose
+# key: tr
+# --
+^{T} $0

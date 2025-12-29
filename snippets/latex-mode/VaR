@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Value at Risk
+# key: VaR
+# --
+\text{VaR}_{${1:\alpha}} $0

@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Set Builder
+# key: set
+# --
+\{ $1 \mid $2 \} $0

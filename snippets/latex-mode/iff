@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Iff
+# key: iff
+# --
+\iff $0

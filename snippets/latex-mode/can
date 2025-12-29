@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Cancel
+# key: can
+# --
+\cancel{ $1 } $0

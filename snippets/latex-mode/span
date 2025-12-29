@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Span
+# key: span
+# --
+\operatorname{span}\left\\{ $1 \right\\} $0

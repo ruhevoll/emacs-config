@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Partial Derivative
+# key: pd
+# --
+\frac{\partial $1}{\partial $2} $0

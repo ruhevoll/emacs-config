@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: argmin
+# key: argmin
+# --
+\operatorname*{argmin}_{$1} $0

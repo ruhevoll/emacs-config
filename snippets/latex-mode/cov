@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Covariance
+# key: cov
+# --
+\text{Cov}\left( $1, $2 \right) $0

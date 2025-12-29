@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Text
+# key: txt
+# --
+\text{$1} $0

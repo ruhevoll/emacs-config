@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Conditional Expectation
+# key: cexp
+# --
+\mathbb{E}\left[ $1 \;\middle|\; $2 \right] $0

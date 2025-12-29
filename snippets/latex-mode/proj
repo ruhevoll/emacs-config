@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Projection
+# key: proj
+# --
+\operatorname{proj}_{$1}\left( $2 \right) $0

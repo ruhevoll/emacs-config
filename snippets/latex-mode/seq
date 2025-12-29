@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Sequence
+# key: seq
+# --
+($1_n)_{n \in \mathbb{N}} $0

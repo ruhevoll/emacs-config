@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Stochastic Integral
+# key: sint
+# --
+\int_{${1:0}}^{${2:t}} $3 \, d${4:W_s} $0

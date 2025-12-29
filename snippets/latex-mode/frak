@@ -1,0 +1,6 @@
+# -*- mode: snippet -*-
+# name: mathfrak
+# key: frak
+# condition: (texmathp)
+# --
+\mathfrak{${1}}$0

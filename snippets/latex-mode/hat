@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: widehat
+# key: hat
+# --
+\widehat{${1:}}$0

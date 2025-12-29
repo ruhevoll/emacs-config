@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Conditional VaR
+# key: CVaR
+# --
+\text{CVaR}_{${1:\alpha}} $0

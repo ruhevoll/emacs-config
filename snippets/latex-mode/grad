@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: Gradient
+# key: grad
+# --
+\nabla $0
