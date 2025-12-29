@@ -1,0 +1,20 @@
+# Emacs generated files
+*.elc
+*.eln
+auto-save-list/
+backups/
+tramp
+recentf
+savehist
+url/
+eshell/
+var/
+eln-cache/
+server/
+transient/
+projects
+
+# Package dirs you typically DON'T want to commit
+elpa/
+straight/build/
+quelpa/
