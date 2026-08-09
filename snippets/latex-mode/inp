@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: Inner Product
-# key: inp
-# --
-\left\langle $1, $2 \right\rangle $0

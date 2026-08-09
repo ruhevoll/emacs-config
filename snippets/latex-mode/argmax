@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: argmax
-# key: argmax
-# --
-\operatorname*{argmax}_{$1} $0

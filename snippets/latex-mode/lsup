@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: limsup
-# key: lsup
-# --
-\limsup_{${1:n} \to ${2:\infty}} $0

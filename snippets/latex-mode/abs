@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: Absolute value
-# key: abs
-# --
-\left| $1 \right| $0

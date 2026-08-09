@@ -18,3 +18,32 @@ projects
 elpa/
 straight/build/
 quelpa/
+
+# Now Playing / 2048 local state
+2048-best
+now-playing-art/
+
+# Local secrets / machine-specific (API keys, etc.)
+local-secrets.el
+local-secrets.el~
+*.secret
+
+# Editor backups
+*~
+*.save
+
+# Machine-local caches / generated state (regenerated on demand, not source)
+.org-id-locations
+bookmarks
+org-roam.db
+persist/
+projectile-bookmarks.eld
+radar-geo/
+init_backup.el
+__pycache__/
+node_modules/
+
+# Snippets are synced live via the dedicated Syncthing "emacs-snippets"
+# folder, not git, to avoid two mechanisms fighting over the same files.
+snippets/
+.claude/

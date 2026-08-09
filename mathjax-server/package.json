@@ -1,0 +1,10 @@
+{
+  "name": "emacs-org-mathjax-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Persistent TeX-to-SVG render server for org-mode LaTeX previews (lisp/init-org-mathjax.el)",
+  "main": "render-server.js",
+  "dependencies": {
+    "mathjax-full": "^3.2.2"
+  }
+}

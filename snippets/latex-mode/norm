@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: Norm ||x||
-# key: nrm
-# --
-\left\| $1 \right\| $0

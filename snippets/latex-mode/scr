@@ -1,6 +1,0 @@
-# -*- mode: snippet -*-
-# name: mathscr
-# key: scr
-# condition: (texmathp)
-# --
-\mathscr{${1}}$0

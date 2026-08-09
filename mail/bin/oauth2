@@ -1,0 +1,506 @@
+#!/usr/bin/env python3
+"""OAuth2 access-token helper for mail (IMAP/SMTP XOAUTH2).
+
+Accounts:
+  school   — Google Workspace (e.g. @stonybrook.edu), SSO + Duo in browser
+  outlook  — personal Microsoft Outlook / Hotmail / Live
+
+Usage:
+  oauth2 authorize school you@stonybrook.edu
+  oauth2 authorize outlook you@outlook.com
+  oauth2 access school|outlook          # print access token (mbsync PassCmd)
+  oauth2 status school|outlook
+  oauth2 email school|outlook
+
+Tokens: ~/.config/mail/oauth/<account>.json (mode 0600)
+
+Google requires a Desktop OAuth client id (free). Create once:
+  https://console.cloud.google.com/apis/credentials
+  → Create credentials → OAuth client ID → Desktop app
+  Save as ~/.config/mail/google-client.json:
+    { "client_id": "….apps.googleusercontent.com", "client_secret": "…" }
+(client_secret is optional for some Desktop clients; include it if Google gave one.)
+
+Microsoft uses Thunderbird's public client id (no secret).
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import http.server
+import json
+import os
+import secrets
+import socket
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+from pathlib import Path
+
+# --- Microsoft (personal Outlook) ------------------------------------------
+MS_CLIENT_ID = "9e5f94bc-e8a4-4e73-b8be-63364c29d753"  # Thunderbird
+MS_TENANT = "consumers"
+MS = {
+    "authorize": f"https://login.microsoftonline.com/{MS_TENANT}/oauth2/v2.0/authorize",
+    "device": f"https://login.microsoftonline.com/{MS_TENANT}/oauth2/v2.0/devicecode",
+    "token": f"https://login.microsoftonline.com/{MS_TENANT}/oauth2/v2.0/token",
+    "scope": (
+        "offline_access "
+        "https://outlook.office.com/IMAP.AccessAsUser.All "
+        "https://outlook.office.com/SMTP.Send"
+    ),
+    "client_id": MS_CLIENT_ID,
+    "client_secret": None,
+    "redirect": "https://login.microsoftonline.com/common/oauth2/nativeclient",
+}
+
+# --- Google (school Gmail / Workspace) -------------------------------------
+GO = {
+    "authorize": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token": "https://oauth2.googleapis.com/token",
+    "scope": "https://mail.google.com/",
+    # client_id filled from google-client.json
+}
+
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "mail"
+TOKEN_DIR = CONFIG_DIR / "oauth"
+GOOGLE_CLIENT_FILE = CONFIG_DIR / "google-client.json"
+
+# account key → provider
+ACCOUNT_PROVIDER = {
+    "school": "google",
+    "outlook": "microsoft",
+    "google": "google",  # alias
+    "ms": "microsoft",
+}
+
+
+def token_path(account: str) -> Path:
+    return TOKEN_DIR / f"{account}.json"
+
+
+def load_token(account: str) -> dict:
+    path = token_path(account)
+    if not path.exists():
+        return {}
+    mode = path.stat().st_mode & 0o777
+    if mode & 0o077:
+        sys.exit(f"Token file {path} has unsafe permissions {oct(mode)}; chmod 600 it.")
+    with path.open() as f:
+        return json.load(f)
+
+
+def save_token(account: str, data: dict) -> None:
+    TOKEN_DIR.mkdir(parents=True, exist_ok=True)
+    path = token_path(account)
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    tmp.chmod(0o600)
+    tmp.replace(path)
+
+
+def http_form(url: str, form: dict) -> dict:
+    body = urllib.parse.urlencode(form).encode()
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="replace")
+        raise RuntimeError(f"OAuth HTTP {e.code} from {url}:\n{detail}") from e
+
+
+def load_google_client() -> tuple[str, str | None]:
+    if not GOOGLE_CLIENT_FILE.exists():
+        sys.exit(
+            f"Missing {GOOGLE_CLIENT_FILE}\n\n"
+            "School Gmail needs a free Google Cloud Desktop OAuth client:\n"
+            "  1. https://console.cloud.google.com/apis/credentials\n"
+            "  2. Configure consent screen (External / your account is fine)\n"
+            "  3. Create credentials → OAuth client ID → Desktop app\n"
+            "  4. Save JSON as that path, e.g.:\n"
+            '     {"client_id":"….apps.googleusercontent.com","client_secret":"…"}\n'
+        )
+    with GOOGLE_CLIENT_FILE.open() as f:
+        cfg = json.load(f)
+    cid = cfg.get("client_id") or cfg.get("clientId")
+    secret = cfg.get("client_secret") or cfg.get("clientSecret")
+    if not cid:
+        sys.exit(f"{GOOGLE_CLIENT_FILE} must contain client_id")
+    return cid, secret
+
+
+def provider_for(account: str) -> str:
+    data = load_token(account)
+    if data.get("provider"):
+        return data["provider"]
+    return ACCOUNT_PROVIDER.get(account, "google" if account == "school" else "microsoft")
+
+
+def _store_tokens(account: str, data: dict, tok: dict) -> None:
+    now = int(time.time())
+    data["access_token"] = tok["access_token"]
+    if tok.get("refresh_token"):
+        data["refresh_token"] = tok["refresh_token"]
+    data["expires_at"] = now + int(tok.get("expires_in", 3600)) - 60
+    if not data.get("refresh_token"):
+        sys.exit("No refresh_token returned; cannot persist login. Re-authorize with consent.")
+    save_token(account, data)
+
+
+# ----- Microsoft device / authcode ----------------------------------------
+
+def authorize_microsoft(account: str, email: str | None, flow: str) -> None:
+    data = load_token(account)
+    if email:
+        data["email"] = email
+    if not data.get("email"):
+        data["email"] = input("Outlook email address: ").strip()
+    if not data["email"]:
+        sys.exit("Email address required.")
+
+    data["provider"] = "microsoft"
+    data["client_id"] = MS_CLIENT_ID
+
+    if flow == "device":
+        try:
+            dc = http_form(
+                MS["device"],
+                {"client_id": MS_CLIENT_ID, "scope": MS["scope"]},
+            )
+        except RuntimeError as e:
+            sys.exit(str(e))
+        print()
+        print("=== Authorize personal Outlook ===")
+        print(f"1. Open:  {dc['verification_uri']}")
+        print(f"2. Enter code:  {dc['user_code']}")
+        print("3. Sign in with your Microsoft account.")
+        print()
+        try:
+            webbrowser.open(dc["verification_uri"])
+        except Exception:
+            pass
+        interval = int(dc.get("interval", 5))
+        expires = time.time() + int(dc.get("expires_in", 900))
+        while time.time() < expires:
+            time.sleep(interval)
+            try:
+                tok = http_form(
+                    MS["token"],
+                    {
+                        "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+                        "client_id": MS_CLIENT_ID,
+                        "device_code": dc["device_code"],
+                    },
+                )
+            except RuntimeError as e:
+                msg = str(e)
+                if "authorization_pending" in msg:
+                    continue
+                if "slow_down" in msg:
+                    interval += 2
+                    continue
+                sys.exit(msg)
+            if "access_token" in tok:
+                _store_tokens(account, data, tok)
+                print(f"OK — {data['email']} → {token_path(account)}")
+                return
+        sys.exit("Device code expired; re-run authorize.")
+
+    # manual authcode fallback
+    params = {
+        "client_id": MS_CLIENT_ID,
+        "response_type": "code",
+        "redirect_uri": MS["redirect"],
+        "scope": MS["scope"],
+        "response_mode": "query",
+        "login_hint": data["email"],
+    }
+    url = MS["authorize"] + "?" + urllib.parse.urlencode(params)
+    print("Open this URL, sign in, paste the redirect URL or code:")
+    print(url)
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
+    raw = input("Redirect URL or code: ").strip()
+    code = _extract_code(raw)
+    if not code:
+        sys.exit("No authorization code.")
+    try:
+        tok = http_form(
+            MS["token"],
+            {
+                "grant_type": "authorization_code",
+                "client_id": MS_CLIENT_ID,
+                "code": code,
+                "redirect_uri": MS["redirect"],
+                "scope": MS["scope"],
+            },
+        )
+    except RuntimeError as e:
+        sys.exit(str(e))
+    _store_tokens(account, data, tok)
+    print(f"OK — {data['email']} → {token_path(account)}")
+
+
+def _extract_code(raw: str) -> str:
+    if "code=" in raw:
+        q = urllib.parse.urlparse(raw)
+        code = urllib.parse.parse_qs(q.query).get("code", [""])[0]
+        if not code and q.fragment:
+            code = urllib.parse.parse_qs(q.fragment).get("code", [""])[0]
+        return code
+    return raw
+
+
+# ----- Google localhost PKCE (school) -------------------------------------
+
+def authorize_google(account: str, email: str | None) -> None:
+    client_id, client_secret = load_google_client()
+    data = load_token(account)
+    if email:
+        data["email"] = email
+    if not data.get("email"):
+        data["email"] = input("School Gmail address (e.g. netid@stonybrook.edu): ").strip()
+    if not data["email"]:
+        sys.exit("Email address required.")
+
+    data["provider"] = "google"
+    data["client_id"] = client_id
+    if client_secret:
+        data["client_secret"] = client_secret
+
+    # PKCE
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(verifier.encode()).digest()
+    ).rstrip(b"=").decode()
+
+    # Free local port
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()
+    redirect_uri = f"http://127.0.0.1:{port}/"
+
+    auth_params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": GO["scope"],
+        "access_type": "offline",
+        "prompt": "consent",  # ensure refresh_token
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
+        "login_hint": data["email"],
+    }
+    auth_url = GO["authorize"] + "?" + urllib.parse.urlencode(auth_params)
+
+    result: dict = {}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            qs = urllib.parse.urlparse(self.path).query
+            params = urllib.parse.parse_qs(qs)
+            if "code" in params:
+                result["code"] = params["code"][0]
+                body = b"<html><body><h2>Authorized - you can close this tab.</h2></body></html>"
+                self.send_response(200)
+            else:
+                result["error"] = params.get("error", ["unknown"])[0]
+                body = ("<html><body><h2>Error: %s</h2></body></html>"
+                        % result["error"]).encode()
+                self.send_response(400)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args):
+            return
+
+    server = http.server.HTTPServer(("127.0.0.1", port), Handler)
+    thread = threading.Thread(target=server.handle_request, daemon=True)
+    thread.start()
+
+    print()
+    print("=== Authorize school Gmail (Google Workspace) ===")
+    print(f"Account: {data['email']}")
+    print("Browser will open Google → school login → Duo → consent.")
+    print(f"Listening on {redirect_uri}")
+    print()
+    print("If the browser does not open, visit:")
+    print(auth_url)
+    print()
+    try:
+        webbrowser.open(auth_url)
+    except Exception:
+        pass
+
+    thread.join(timeout=300)
+    server.server_close()
+
+    if not result.get("code"):
+        sys.exit(f"No auth code received ({result.get('error', 'timeout')}).")
+
+    form = {
+        "grant_type": "authorization_code",
+        "client_id": client_id,
+        "code": result["code"],
+        "redirect_uri": redirect_uri,
+        "code_verifier": verifier,
+    }
+    if client_secret:
+        form["client_secret"] = client_secret
+    try:
+        tok = http_form(GO["token"], form)
+    except RuntimeError as e:
+        sys.exit(str(e))
+    _store_tokens(account, data, tok)
+    print(f"OK — {data['email']} → {token_path(account)}")
+    print("Duo only runs again if you revoke access or re-authorize.")
+
+
+def authorize(account: str, email: str | None, flow: str) -> None:
+    prov = ACCOUNT_PROVIDER.get(account)
+    if prov is None:
+        # infer from existing token or name
+        prov = provider_for(account)
+    if prov == "google":
+        authorize_google(account, email)
+    else:
+        authorize_microsoft(account, email, flow)
+
+
+def refresh_if_needed(account: str) -> dict:
+    data = load_token(account)
+    if not data:
+        sys.exit(f"No token for {account}. Run: oauth2 authorize {account}")
+    now = int(time.time())
+    if data.get("access_token") and data.get("expires_at", 0) > now + 30:
+        return data
+    if not data.get("refresh_token"):
+        sys.exit(f"No refresh token for {account}. Re-run: oauth2 authorize {account}")
+
+    prov = data.get("provider") or provider_for(account)
+    if prov == "google":
+        form = {
+            "grant_type": "refresh_token",
+            "client_id": data.get("client_id") or load_google_client()[0],
+            "refresh_token": data["refresh_token"],
+        }
+        secret = data.get("client_secret")
+        if not secret and GOOGLE_CLIENT_FILE.exists():
+            _, secret = load_google_client()
+        if secret:
+            form["client_secret"] = secret
+        try:
+            tok = http_form(GO["token"], form)
+        except RuntimeError as e:
+            sys.exit(str(e))
+    else:
+        try:
+            tok = http_form(
+                MS["token"],
+                {
+                    "grant_type": "refresh_token",
+                    "client_id": data.get("client_id") or MS_CLIENT_ID,
+                    "refresh_token": data["refresh_token"],
+                    "scope": MS["scope"],
+                },
+            )
+        except RuntimeError as e:
+            sys.exit(str(e))
+    _store_tokens(account, data, tok)
+    return load_token(account)
+
+
+def cmd_access(account: str) -> None:
+    data = refresh_if_needed(account)
+    sys.stdout.write(data["access_token"])
+    sys.stdout.flush()
+
+
+def cmd_status(account: str) -> None:
+    path = token_path(account)
+    if not path.exists():
+        print(f"{account}: no token file ({path})")
+        if account in ("school", "google"):
+            print(f"  → put Google client in {GOOGLE_CLIENT_FILE}")
+            print(f"  → run:  oauth2 authorize school you@stonybrook.edu")
+        else:
+            print(f"  → run:  oauth2 authorize outlook you@outlook.com")
+        sys.exit(1)
+    data = load_token(account)
+    now = int(time.time())
+    exp = int(data.get("expires_at", 0))
+    left = exp - now
+    print(f"account:  {account}")
+    print(f"provider: {data.get('provider', '?')}")
+    print(f"email:    {data.get('email', '?')}")
+    print(f"token:    {path}")
+    print(f"access:   {'valid' if left > 0 else 'expired'} ({left}s)")
+    print(f"refresh:  {'yes' if data.get('refresh_token') else 'NO'}")
+    try:
+        refresh_if_needed(account)
+        print("refresh:  ok")
+    except SystemExit as e:
+        print(f"refresh:  failed — {e}")
+        sys.exit(1)
+
+
+def cmd_email(account: str) -> None:
+    data = load_token(account)
+    email = data.get("email")
+    if not email:
+        sys.exit(f"No email stored for {account}")
+    print(email)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument("command", choices=("authorize", "access", "status", "email"))
+    ap.add_argument(
+        "account",
+        nargs="?",
+        default="school",
+        help="account key: school (default) | outlook",
+    )
+    ap.add_argument("email", nargs="?", help="email address (authorize only)")
+    ap.add_argument(
+        "--flow",
+        choices=("device", "authcode"),
+        default="device",
+        help="Microsoft flow only (default: device). Google always uses localhost.",
+    )
+    args = ap.parse_args()
+    account = args.account
+
+    if args.command == "authorize":
+        authorize(account, args.email, args.flow)
+    elif args.command == "access":
+        cmd_access(account)
+    elif args.command == "status":
+        cmd_status(account)
+    elif args.command == "email":
+        cmd_email(account)
+
+
+if __name__ == "__main__":
+    main()

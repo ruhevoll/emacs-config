@@ -1,9 +1,0 @@
-# -*- mode: snippet -*-
-# name: Generic Matrix
-# key: gmat
-# --
-\begin{bmatrix}
-  ${1:a}_{11} & \dots & ${1:a}_{1n} \\\\
-  \vdots & \ddots & \vdots \\\\
-  ${1:a}_{n1} & \dots & ${1:a}_{nn}
-\end{bmatrix} $0

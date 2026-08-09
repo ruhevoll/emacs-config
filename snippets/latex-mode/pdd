@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: Double Partial
-# key: pdd
-# --
-\frac{\partial^2 $1}{\partial $2^2} $0

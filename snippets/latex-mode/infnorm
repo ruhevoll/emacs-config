@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: Inf-Norm ||x||_inf
-# key: infnorm
-# --
-\left\| $1 \right\|_{\infty} $0

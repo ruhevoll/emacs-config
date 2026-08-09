@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: Contour Integral
-# key: cint
-# --
-\oint_{$1} $2 \, d$3 $0

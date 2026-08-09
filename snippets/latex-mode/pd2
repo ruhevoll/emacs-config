@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: Mixed Partial
-# key: pd2
-# --
-\frac{\partial^2 $1}{\partial $2 \partial $3} $0

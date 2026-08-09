@@ -1,5 +1,0 @@
-# -*- mode: snippet -*-
-# name: Left-Right Curly Braces
-# key: lrc
-# --
-\left\\{ $1 \right\\} $0

@@ -1,7 +1,0 @@
-# -*- mode: snippet -*-
-# name: definition
-# key: def
-# --
-\begin{definition}
-${1:Definition}
-\end{definition}
