@@ -26,7 +26,10 @@
                    init-ui
                    init-evil
                    init-completion
+                   init-navigation
                    init-projects
+                   init-git
+                   init-workspace
                    init-org
                    init-org-mathjax
                    init-org-roam
@@ -40,12 +43,17 @@
                    init-news
                    init-secretary
                    init-tutor
+                   init-learning
                    init-citar
                    init-journal
                    init-drill
+                   init-treesit
                    init-prog
                    init-python
                    init-cpp
+                   init-rust
+                   init-debug
+                   init-terminal
                    init-latex
                    init-pdf
                    init-dashboard

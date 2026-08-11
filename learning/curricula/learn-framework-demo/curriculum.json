@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "learn-framework-demo",
+  "title": "Learning Framework Demo",
+  "version": "1.0.0",
+  "description": "A tiny synthetic course for validating the learning engine.",
+  "assumed_background": "None.",
+  "units": [
+    {
+      "id": "linear-progress",
+      "title": "Linear Progress",
+      "path": "units/001-linear-progress"
+    },
+    {
+      "id": "exam-gates",
+      "title": "Examination Gates",
+      "path": "units/002-exam-gates"
+    }
+  ]
+}

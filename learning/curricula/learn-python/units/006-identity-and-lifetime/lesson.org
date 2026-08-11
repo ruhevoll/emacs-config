@@ -1,0 +1,487 @@
+#+title: Unit 6 — Identity, Mutability, Copying, and Object Lifetime
+#+learning_id: identity-and-lifetime
+#+startup: overview
+
+* Objectives
+
+By the end of this unit, you will be able to:
+
+- Explain why two names bound to the same mutable object make a mutation
+  through either name visible through both, and distinguish that from
+  rebinding a name.
+- Predict, for a nested mutable structure, exactly what =copy.copy= leaves
+  shared versus what =copy.deepcopy= makes independent.
+- Implement =__copy__= and =__deepcopy__= to give a class its own, correct
+  copy behavior, including proper use of the =memo= dictionary.
+- Explain why a tuple's own immutability does not make everything reachable
+  from it immutable.
+- Explain the call-by-sharing parameter-passing model and use defensive
+  copying at an API boundary to prevent a caller from corrupting internal
+  state.
+- Explain what =del= actually does, and distinguish reference counting from
+  cycle-collecting garbage collection.
+- Use =weakref= to build a cache that does not keep its entries alive by
+  itself.
+- Identify CPython implementation details (small-integer caching, string
+  interning) that must never be relied upon with =is=.
+- Retrieve and apply dunder-dispatch, sequence/mapping, Unicode, and
+  dataclass material from Units 1–5 in fresh scenarios.
+
+This unit is the curriculum's first *cumulative checkpoint*: its examination
+samples new material from this unit alongside material from Units 1–5. If a
+retrieval prompt below feels unfamiliar, that is useful information — revisit
+the relevant unit's lesson before the exam, not during it.
+
+* Lesson
+
+** 1. Cumulative retrieval: Units 1–5
+
+Attempt these from memory before reading further. They are retrieval
+prompts, not exam questions — getting one wrong just tells you where to
+spend review time.
+
+- (Unit 1) A class defines =__eq__= but not =__hash__=. What happens to its
+  instances, and why?
+- (Unit 1) What does =len(x)= actually call, and on what — =x= or
+  =type(x)=?
+- (Unit 2) What does =first, *middle, last = range(5)= bind =middle= to?
+- (Unit 2) Why is =grid = [[0] * 3] * 3= usually a bug?
+- (Unit 3) Why does a plain =dict= reject a list as a key but accept a
+  tuple?
+- (Unit 3) What does =d.setdefault(key, default)= do when =key= is already
+  present?
+- (Unit 4) Why should =open()= for a text file always pass =encoding=
+  explicitly?
+- (Unit 4) What is the practical difference between =errors="replace"= and
+  =errors="ignore"= when decoding?
+- (Unit 5) Why does =items: list = []= as a dataclass field raise
+  =ValueError= at class-definition time, rather than silently sharing a
+  list the way a function's mutable default argument does?
+- (Unit 5) What does =frozen=True= actually prevent, mechanically?
+
+This unit's new material — identity, copying, and lifetime — is the thread
+that ties several of these together: Unit 2's repeated-list bug, Unit 5's
+mutable-default-field guard, and the general "two names, one object" problem
+are all instances of the same underlying idea, examined properly for the
+first time here.
+
+** 2. Names are references, not boxes
+
+A Python assignment does not copy a value into a labeled box. It binds a
+name to an object that already exists (or was just created). Two names can
+be bound to the *same* object:
+
+#+begin_src python
+first = ["milk", "eggs"]
+second = first
+second.append("bread")
+assert first == ["milk", "eggs", "bread"]   # first sees the mutation too
+#+end_src
+
+=second = first= does not create a new list; it creates a second name for
+the existing one. Mutating through =second= is indistinguishable from
+mutating through =first=, because there is only one list. Contrast this with
+*rebinding*:
+
+#+begin_src python
+second = ["oat milk"]     # second now names a different object
+assert first == ["milk", "eggs", "bread"]   # first is unaffected
+#+end_src
+
+Rebinding a name never affects any other name, no matter what object that
+name used to share. Only *mutating* a shared mutable object is visible
+through every name that refers to it. This single distinction — mutate the
+shared object versus rebind a name — explains a large fraction of "spooky
+action at a distance" bugs: code that appears to modify one variable but
+silently changes another, because both names were always the same object.
+
+** 3. Shallow copy versus deep copy
+
+=copy.copy(x)= makes a new *top-level* object, but does not recursively copy
+whatever that object contains. For a flat list this is invisible, but for a
+nested structure it matters:
+
+#+begin_src python
+import copy
+
+nested = [[1, 2], [3, 4]]
+shallow = copy.copy(nested)
+assert shallow is not nested          # a new outer list
+assert shallow[0] is nested[0]        # the SAME inner list, shared
+shallow[0].append(99)
+assert nested[0] == [1, 2, 99]        # visible through the "original" too
+#+end_src
+
+=copy.deepcopy(x)= recursively copies every mutable object it finds, so
+nothing is shared:
+
+#+begin_src python
+deep = copy.deepcopy(nested)
+assert deep[0] is not nested[0]       # an independent inner list
+deep[0].append(100)
+assert nested[0] == [1, 2, 99]        # unaffected
+#+end_src
+
+Neither operation is "more correct" than the other — they answer different
+questions. A shallow copy is right when you want a new, independently
+resizable *container* around the same elements (for example, a new list you
+can append to without touching the original, while intentionally still
+sharing the mutable objects inside). A deep copy is right when you need
+total independence, including everything reachable from the object. Picking
+the wrong one produces exactly the kind of bug in this unit's debugging lab:
+code that reads as "I made a safe copy" while still sharing state that later
+mutates unexpectedly.
+
+** 4. Customizing copy with =__copy__= and =__deepcopy__=
+
+For an ordinary object (not a built-in container), =copy.copy()= without any
+customization shallow-copies the instance's =__dict__= — meaning any
+container attribute (a list, a dict) is *shared* between the original and
+the "copy," which is rarely what a container-wrapping class actually wants.
+Define =__copy__= to control this explicitly:
+
+#+begin_src python
+class Bag:
+    def __init__(self, items):
+        self.items = items
+
+    def __copy__(self):
+        return Bag(list(self.items))    # new list, same elements
+#+end_src
+
+=__deepcopy__= takes a =memo= dictionary and must be used correctly:
+
+#+begin_src python
+class Bag:
+    def __deepcopy__(self, memo):
+        return Bag(copy.deepcopy(self.items, memo))
+#+end_src
+
+Passing =memo= through to every nested =copy.deepcopy= call (rather than
+calling =copy.deepcopy(self.items)= with no =memo=) is not optional
+decoration. =memo= tracks every object already copied *during this one
+=deepcopy= call*, keyed by =id()=. Without it, an object reachable from
+itself (directly or through a cycle) would send =deepcopy= into infinite
+recursion; with it, the second encounter of the same object returns the
+already-made copy instead of recursing again. Even for an acyclic structure,
+always thread =memo= through — it costs nothing when there are no cycles and
+is required when there are.
+
+** 5. Tuple-relative immutability
+
+A tuple cannot be resized or have an element reassigned — but that only
+protects the tuple's own *slots*, not whatever those slots point to:
+
+#+begin_src python
+record = ([1, 2], "fixed")
+record[0].append(3)              # allowed: mutating the list record[0] points to
+assert record == ([1, 2, 3], "fixed")
+
+record[0] = [9]                  # TypeError: 'tuple' object does not support item assignment
+#+end_src
+
+"Immutable" describes the tuple's own structure — which object each slot
+refers to — not the mutability of the objects reachable through it. A tuple
+of lists is not an immutable structure in any deep sense; it is a fixed
+arrangement of references, some of which may themselves be freely mutable.
+Treat "immutable" as a claim about one specific object, never as a claim
+that automatically propagates to everything nested inside it.
+
+** 6. Call-by-sharing and defensive copying at boundaries
+
+Python's parameter-passing model is neither "by value" nor "by reference" in
+the sense those terms carry in some other languages. It is usually called
+*call-by-sharing* (or call-by-object-reference): calling a function binds
+each parameter name to the same object the caller's argument named. Mutating
+that object through the parameter is visible to the caller; *rebinding* the
+parameter name is purely local and never affects the caller.
+
+#+begin_src python
+def poison(items):
+    items.append("uh oh")     # visible to the caller: same list object
+    items = ["replacement"]   # local rebinding only: caller unaffected
+
+data = ["a", "b"]
+poison(data)
+assert data == ["a", "b", "uh oh"]
+#+end_src
+
+This is exactly why a method that hands back =self._items= directly is
+dangerous: the caller now holds the *same* object your instance uses
+internally, and any mutation they perform on it is a mutation of your
+object's actual state, with no method call, no validation, and no chance
+for your class to notice. The fix is a defensive copy at the boundary:
+return =list(self._items)= (or an appropriate copy for the type in
+question) so external code can freely mutate what it was handed without
+touching your internals. Apply this at every point where your object hands
+out a reference to its own mutable state — constructor arguments you store
+without copying have the identical problem in reverse: if you keep the
+caller's own list by reference instead of copying it on the way in, later
+mutations by the caller silently corrupt your object too.
+
+** 7. =del=, reference counting, and cyclic garbage collection
+
+=del name= removes one name binding from its namespace. It does not
+"delete the object" directly — it decrements that object's reference count,
+and CPython frees an object's memory once its reference count reaches zero.
+If another name still refers to the same object, that object survives
+=del= entirely:
+
+#+begin_src python
+a = [1, 2, 3]
+b = a
+del a
+print(b)          # [1, 2, 3] — b still refers to the same, still-alive list
+print(a)          # NameError: name 'a' is not defined
+#+end_src
+
+Plain reference counting cannot free a *reference cycle* — two or more
+objects that refer to each other (directly or through a chain), keeping
+each other's count above zero forever even though nothing outside the cycle
+reaches them. CPython's cycle-collecting garbage collector (the =gc=
+module) periodically finds and frees such unreachable cycles. You do not
+normally need to call =gc.collect()= yourself in application code, but tests
+that specifically want to observe a collection deterministically — as
+opposed to whenever the collector happens to run — should call it
+explicitly rather than assuming any particular timing.
+
+** 8. Weak references
+
+A =weakref.ref(obj)= lets you hold a reference to an object *without*
+counting toward its reference count — it does not keep the object alive.
+Calling the weak reference returns the live object, or =None= once the
+object has actually been collected:
+
+#+begin_src python
+import weakref
+
+class Session:
+    pass
+
+session = Session()
+weak = weakref.ref(session)
+assert weak() is session
+del session
+import gc; gc.collect()
+assert weak() is None
+#+end_src
+
+=weakref.WeakValueDictionary= applies the same idea to an entire mapping:
+its values are held weakly, so an entry disappears on its own once nothing
+else references that value, without you ever calling =del= on the
+dictionary. This is the right tool for a lookup cache or registry that
+should not be the *reason* something stays in memory — the cache should
+reflect what is still alive elsewhere, not extend anything's lifetime. Do
+not build logic that depends on exactly *when* an entry disappears (that
+depends on collection timing, which is not a contract); only depend on the
+fact that it eventually does, once truly unreferenced.
+
+** 9. Caching and interning are implementation details, not contracts
+
+CPython caches small integers (conventionally -5 through 256) and may
+intern some string literals, so two independently written expressions can
+end up referring to the *same* cached object:
+
+#+begin_src python
+x = 100
+y = 100
+assert x is y          # true in CPython, for this small integer, today
+#+end_src
+
+This is an implementation detail of CPython's memory management, not a
+guarantee of the Python language. It is not portable across values (try the
+same thing with =1000=), not portable across Python implementations, and
+not something future CPython versions are obligated to preserve. Code that
+uses =is= to compare ordinary values — rather than for identity checks,
+sentinel comparisons like =x is None=, or singleton comparisons — is relying
+on an accident that happens to currently hold for certain small values, and
+will fail unpredictably outside that narrow range. Always use === for value
+comparison; reserve =is= for genuine identity questions.
+
+* Worked Examples
+
+** Example 1 — Diagnosing a shared-list bug from its symptom
+
+#+begin_src python
+class Team:
+    def __init__(self, members=None):
+        self.members = members if members is not None else []
+
+alpha = Team()
+beta = Team()
+roster = ["Alex"]
+alpha.members = roster
+beta.members = roster
+alpha.members.append("Sam")
+print(beta.members)     # ['Alex', 'Sam'] — surprising, if you expected independence
+#+end_src
+
+Nothing here is a language bug. =alpha.members= and =beta.members= were both
+assigned the *same* list object, =roster=, so mutating one through
+=.append= is visible through the other name too. The symptom — two
+"different" teams sharing a roster — is a direct consequence of Section 2:
+assignment binds a name to an existing object rather than copying it. The
+fix depends on intent: if each team should truly start independent, assign
+=list(roster)= (or =roster.copy()=) to each, not the same =roster= object
+twice.
+
+** Example 2 — A =__copy__= that forgets to copy
+
+#+begin_src python
+class Cart:
+    def __init__(self, items):
+        self.items = items
+
+    def __copy__(self):
+        return Cart(self.items)     # BUG: passes the same list through, not a new one
+#+end_src
+
+This =__copy__= is worse than no override at all, because it looks
+deliberate. =copy.copy(cart).items is cart.items= — the "copy" shares the
+exact same list, so appending to the copy silently mutates the original.
+The fix mirrors Section 4: =Cart(list(self.items))=, so the new =Cart= gets
+its own list even though the copy is still shallow (the elements
+themselves, if mutable, remain shared — which is the correct meaning of
+"shallow" here).
+
+** Example 3 — A cache that accidentally keeps everything alive forever
+
+#+begin_src python
+class ImageCache:
+    def __init__(self):
+        self._cache = {}          # BUG: an ordinary dict, holding strong references
+
+    def get_or_load(self, key, loader):
+        if key not in self._cache:
+            self._cache[key] = loader(key)
+        return self._cache[key]
+#+end_src
+
+An ordinary =dict= holds a *strong* reference to every value it stores, so
+every image ever loaded through this cache stays alive for the program's
+entire lifetime, even after nothing else needs it — the cache itself is
+keeping it alive. Replacing =self._cache = {}= with
+=self._cache = weakref.WeakValueDictionary()= (Section 8) fixes this: once
+the caller's own reference to a loaded image goes away, the cache entry can
+be collected, and =get_or_load= will simply call =loader= again if asked
+for that key later. This only works if the cached values themselves support
+weak references (ordinary Python objects do, by default).
+
+** Example 4 — A reference cycle that reference counting cannot free by itself
+
+#+begin_src python
+class Node:
+    def __init__(self, name):
+        self.name = name
+        self.parent = None
+        self.children = []
+
+    def add_child(self, child):
+        child.parent = self          # child -> parent
+        self.children.append(child)  # parent -> child: a cycle
+#+end_src
+
+Every parent-child pair here references the other, so as soon as a =Node=
+tree with more than one node goes out of scope, reference counting alone
+cannot free any of it — each node's count is held up by the other half of
+its own cycle, even though nothing outside the tree reaches it anymore.
+CPython's cycle collector (Section 7) is precisely what reclaims this,
+without you needing to break the cycle by hand (for example, by nulling out
+=parent= before discarding the tree) — though breaking cycles explicitly is
+still sometimes worthwhile when you want deterministic, immediate cleanup
+rather than waiting for the collector's own schedule.
+
+* Guided Practice
+
+Perform these drills using the first required exercise project once you
+have it open.
+
+1. Before writing any code, sketch (on paper or in a comment) which objects
+   exist and which names point to which object, for one representative test
+   in each test file. This is the "reference diagram" habit the design
+   documentation for this unit calls for — do it before running anything.
+2. For =Album.__copy__=, write one sentence stating exactly what must be
+   independent between the original and the copy, and what is allowed to
+   stay shared, before writing the method body.
+3. Use =SPC l B= to set a breakpoint at the start of a method under test,
+   run the failing test with Dape, and inspect whether two names you expect
+   to be distinct objects are, in fact, =is= the same object.
+4. After fixing =PhotoRegistry=, add a temporary =print(len(registry))=
+   call before and after =gc.collect()= in a scratch buffer to see the
+   count change, then remove the print before submitting.
+5. Use =C-c C-t= after every meaningful change rather than batching several
+   fixes before testing; a shared-state bug's symptom often appears in a
+   test far from the line you just changed.
+6. In the debugging lab, use =SPC p s= to search for every =copy.copy= and
+   =copy.deepcopy= call across both modules before deciding which one, if
+   either, is wrong.
+
+* Independent Practice
+
+Two exercises are required:
+
+1. *Gallery copying*: implement =Album.__copy__= and =Album.__deepcopy__=
+   with the correct shared-versus-independent semantics, and implement
+   =PhotoRegistry= as a =weakref.WeakValueDictionary=-backed cache that
+   never keeps a photo alive by itself.
+2. *Board state debugging lab*: repair three real, independent shared-state
+   defects spread across two modules — a method that leaks a live internal
+   reference, a snapshot function that shallow-copies where independence
+   was required, and a mutable default argument shared across unrelated
+   calls. Record one debugger-assisted investigation in =DEBUGGING.org=.
+
+Open them with =C-c C-e=. A passing recorded submission is required for
+each. Passing the visible tests is necessary but not sufficient: also check
+what happens when a returned container is mutated, when a copy is compared
+against its original by identity, and when two unrelated calls interact
+through a default argument.
+
+* Examination Preparation
+
+The examination samples both this unit's new material and Units 1–5.
+Without looking back, be able to:
+
+- State whether a given piece of code shares an object or copies it, and
+  predict the concrete consequence of mutating through each name involved.
+- Predict, for a nested structure, exactly which parts =copy.copy= shares
+  and which parts =copy.deepcopy= makes independent.
+- Explain what a =__deepcopy__= method's =memo= parameter is for and what
+  goes wrong if it is not threaded through recursive calls.
+- Explain why a tuple's immutability does not extend to mutable objects it
+  contains.
+- Explain the call-by-sharing parameter model and identify where defensive
+  copying belongs in a class's public API.
+- Explain what =del= does and does not do, and why cyclic garbage needs a
+  collector beyond plain reference counting.
+- Explain what a weak reference and a =WeakValueDictionary= do, and why a
+  cache built on them should not depend on exact collection timing.
+- Explain why relying on =is= for ordinary value comparison is fragile,
+  even when it appears to work in an interactive session.
+- Answer at least one substantive retrieval question from each of Units
+  1–5 without reopening that unit's lesson first.
+
+The practical examination begins from a fresh project. Private checks run
+once when you submit. You cannot use test feedback as hints during the
+exam. After machine checks pass, an identified reviewer must apply the
+stored rubric; if you are reviewing your own work because no independent
+reviewer is available, say so honestly when prompted — the engine records
+this distinction rather than treating self-review as equivalent evidence.
+
+* Review
+
+After passing Unit 6, revisit these skills in normal work:
+
+- Next session: without looking anything up, state from memory what
+  =copy.copy= and =copy.deepcopy= each do to a two-level nested list, and
+  why.
+- One week: implement =__copy__= and =__deepcopy__= for a small class from
+  an empty file, including correct =memo= use.
+- One month: find a real cache or registry (in this configuration's Lisp,
+  or in any project you have access to) and decide whether it should be
+  holding its entries strongly or weakly, and why it currently does one or
+  the other.
+
+Keep a short list of places in your own code — from any unit's exercises —
+where you handed out a live reference to internal mutable state without
+meaning to. Fixing them retroactively is good practice for the ownership
+reasoning this unit and its practical examination both require.

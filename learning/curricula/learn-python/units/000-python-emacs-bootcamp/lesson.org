@@ -1,0 +1,473 @@
+#+title: Unit 0 — Python and Emacs Fluency Boot Camp
+#+learning_id: python-emacs-bootcamp
+#+startup: overview
+
+* Objectives
+
+By the end of this unit, you will be able to:
+
+- Tell NORMAL state and INSERT state apart, and move between them on purpose.
+- Save a file, run a coding exercise's tests, and read whether they passed.
+- Write a Python function that takes input, makes a decision, or loops over a
+  list, and returns a result.
+- Define a small class with =__init__= and at least one method, and explain
+  what =self= refers to.
+- Read a failing test's output, find the one line responsible, and fix it.
+
+This is your very first unit. It assumes nothing: not Python, not this editor,
+not any particular keyboard shortcut. Every new key or Python idea is
+introduced exactly where you first need it, with a small thing to try right
+away. Nothing here expects you to memorize a list of commands in advance.
+
+* Lesson
+
+** 1. Where you are right now
+
+You're reading this in a normal editor buffer — a window showing the text of
+a file. This whole lesson is one such file, opened for you.
+
+This editor uses something called Evil, which has two states you'll use
+constantly:
+
+- *NORMAL state* is the default. In NORMAL state, letters and keys are
+  *commands*, not typed text. This is where you start, and where you'll
+  return to after every edit.
+- *INSERT state* is where typing works exactly like an ordinary text editor:
+  press a letter key, that letter appears.
+
+You can always tell which state you're in by glancing at the mode line (the
+status bar at the bottom of this window) — it will say something like
+=NORMAL= or =INSERT=.
+
+*Try it now:* press =i=. Look at the mode line — it now says INSERT. Type a
+few words. Now press =ESC=. The mode line goes back to NORMAL, and the keys
+you press again mean commands instead of typed characters.
+
+That's the entire idea this editor is built on: =i= to start typing,
+=ESC= to stop and go back to commands. You will use exactly this pattern in
+every exercise: press =i=, write some code, press =ESC= when you're done
+typing for the moment.
+
+** 2. Opening your first exercise
+
+Every coding exercise in this course is a small, real Python project — not a
+toy embedded editor. From this lesson, pressing =C-c C-e= (hold Control, tap
+=c=, then tap =e=) opens the first required exercise and puts you directly
+into its source file, already in NORMAL state.
+
+*Try it now:* press =C-c C-e=. A short menu of exercises appears at the
+bottom of the screen — type a few letters of "Hello, you" to narrow it down,
+or use the arrow keys to move, then press =RET= (Return/Enter) to open it.
+
+You should now be looking at a file named =greeting.py=, inside a folder
+called =greeting=. Don't worry yet about what everything in it means — the
+next sections explain exactly what to do.
+
+** 3. Saving your work
+
+After you type something in INSERT state and press =ESC= to return to
+NORMAL state, your change exists in the buffer but not yet on disk. To save,
+type =:w= (colon, then =w=) followed by =RET=. You'll see a message at the
+bottom confirming the file was written.
+
+*Try it now:* in normal state, type =:w= and press =RET=. (If nothing
+changed since you last saved, you may see a message saying there was nothing
+to write — that's fine.)
+
+** 4. Running tests and reading the result
+
+Every exercise file responds to three keys, no matter where your cursor is
+in the file:
+
+- =C-c C-i= shows the exercise's instructions again, if you forget them.
+- =C-c C-t= runs the exercise's tests in a new window and shows you the
+  result.
+- =C-c C-s= runs the tests *and* records a graded submission — use this once
+  you believe your code is correct.
+
+*Try it now:* press =C-c C-t=. A new window opens showing test output. Right
+now, every test will fail, because =greet= is not implemented yet — that's
+expected and correct. The important skill here is not writing code yet, it's
+recognizing what a test run looks like: which tests ran, and whether each
+one said =ok= or showed a failure. Press =C-c C-t= again any time you want
+to check your progress; you can run it as many times as you like before
+submitting.
+
+When you're ready to move to the next window (for example, to look at the
+test output, then come back to your code), press =M-o= (hold Meta/Alt, tap
+=o=) to jump to the other window. Press it again to come back.
+
+** 5. Your first Python: =print= and strings
+
+A *string* is text, written between quotes: ="hello"=. The built-in function
+=print(...)= displays whatever you give it.
+
+#+begin_src python
+print("hello")
+#+end_src
+
+An *f-string* is a string with =f= right before the opening quote, which lets
+you drop a value into the middle of the text using curly braces:
+
+#+begin_src python
+name = "Ava"
+print(f"Hello, {name}!")   # prints: Hello, Ava!
+#+end_src
+
+Whatever is inside the =\{ \}= is evaluated and its value is dropped into the
+string at that spot. This is exactly what the =greet= function you're about
+to write needs to do.
+
+** 6. Defining a function
+
+A *function* is a named, reusable block of code. =def= starts a function
+definition; the value after =return= is what the function produces when
+called.
+
+#+begin_src python
+def add_one(number):
+    return number + 1
+
+add_one(4)   # evaluates to 5
+#+end_src
+
+=greet(name)= in your open exercise is a function that already has its
+*signature* (name and parameter) written for you — your job is to write the
+body, ending in a =return= statement that produces the right string. Do that
+now: press =i= to enter INSERT state inside the function body, write a
+=return= line using an f-string, press =ESC=, save with =:w RET=, then run
+=C-c C-t= to check. When every test says =ok=, run =C-c C-s= to submit.
+
+** 7. Variables and arithmetic
+
+A *variable* is a name that refers to a value. =+=, =-=, =*=, =/= are the
+usual arithmetic operators, and parentheses group them the same way they do
+in ordinary arithmetic.
+
+#+begin_src python
+price = 10
+quantity = 2
+subtotal = price * quantity   # 20
+#+end_src
+
+Python has a built-in =round(value, digits)= that rounds a number to a given
+number of decimal places: =round(3.14159, 2)= is =3.14=.
+
+Once =greet= is submitted, return to this lesson buffer (=SPC p f= finds a
+file by name if you need to reopen this one, or =C-c C-e= from here opens the
+next required exercise directly) and open "Basic arithmetic", which asks you
+to compute a total price including tax using exactly these tools.
+
+** 8. Making decisions with =if=/=elif=/=else=
+
+#+begin_src python
+if temperature < 40:
+    advice = "wear a coat"
+elif temperature < 60:
+    advice = "bring a jacket"
+else:
+    advice = "t-shirt weather"
+#+end_src
+
+Python checks each condition in order, top to bottom, and runs the *first*
+branch whose condition is true — the rest are skipped entirely, even if they
+would also be true. =elif= means "else, if this next condition is true";
+=else= (no condition) catches everything not already matched.
+
+Pay close attention to =<= versus =<==: temperature exactly equal to =40=
+matches the *second* branch above, not the first, because =40 < 40= is
+false but the =elif= condition is what actually gets checked next. The
+"Making decisions" exercise tests exactly this kind of boundary.
+
+** 9. Loops over a list
+
+A *list* is an ordered collection of values, written with square brackets:
+=[10, 20, 30]=. A =for= loop runs its body once per item in a list, binding
+a name to each item in turn:
+
+#+begin_src python
+total = 0
+for number in [10, 20, 30]:
+    total += number   # same as: total = total + number
+# total is now 60
+#+end_src
+
+=len(some_list)= gives you how many items are in it; =len([])= is =0=.
+Dividing by zero raises an error, so any function that averages a list needs
+to handle the empty-list case on purpose, before dividing.
+
+The "Loops and lists" exercise asks you to write exactly this kind of
+averaging function, including that empty-list case.
+
+** 10. A function calling another function
+
+Functions can call other functions. This is how you build something larger
+out of smaller, already-correct pieces instead of writing one large tangled
+function:
+
+#+begin_src python
+def double(n):
+    return n * 2
+
+def double_all(numbers):
+    total = 0
+    for n in numbers:
+        total += double(n)
+    return total
+#+end_src
+
+Notice =double_all= doesn't know or care *how* =double= works internally —
+it just trusts the result. The "Writing your own function" exercise asks you
+to write one function, then have a second function call it inside a loop,
+the same way.
+
+** 11. Bundling data and behavior together with a class
+
+Every function you've written so far stands alone. A *class* is a blueprint
+for creating objects that bundle some remembered data together with the
+functions (called *methods*) that work on it.
+
+#+begin_src python
+class Dog:
+    def __init__(self, name):
+        self.name = name
+
+    def bark(self):
+        return f"{self.name} says woof!"
+
+fido = Dog("Fido")
+print(fido.bark())   # Fido says woof!
+#+end_src
+
+Walk through exactly what happens:
+
+- =class Dog:= starts the blueprint. Nothing is created yet — this just
+  defines what a =Dog= *is*.
+- =Dog("Fido")= creates a new, empty object and immediately calls
+  =__init__= on it, passing that new object in automatically as =self=,
+  plus =\"Fido\"= as =name=. =__init__= is a special method that runs once,
+  right when an object is created — its job is to set up the object's
+  starting data.
+- =self.name = name= stores =\"Fido\"= *on that specific object*, under the
+  name =name=. From now on, this particular =Dog= remembers it.
+- =bark= is a *method*: a function defined inside a class. Every method's
+  first parameter is =self=, referring to whichever object it was called
+  through — but you never pass =self= explicitly. =fido.bark()=, not
+  =fido.bark(fido)=; Python fills in =self= for you because you called
+  =bark= *through* =fido=.
+- Inside =bark=, =self.name= reads back the =\"Fido\"= that =__init__=
+  stored earlier on this same object.
+
+The important part: if you made a second dog, =rex = Dog(\"Rex\")=, it would
+have its own completely separate =self.name=. Changing one dog's name would
+never affect the other's — each object keeps its own copy of whatever
+=__init__= stored on it.
+
+*Try it now:* nothing to submit yet — just read the =Dog= example above once
+more and predict what =Dog(\"Fido\").bark()= and =Dog(\"Rex\").bark()= would
+each print, before moving on.
+
+This is the same idea as every exercise file you've already worked in —
+=greeting.py=, =total.py=, and the rest are all just functions. A class is a
+way to group a few related functions together along with some state they all
+share and remember, instead of passing that state around as separate
+arguments every time. The "Your first class" exercise asks you to write a
+tiny class with an =__init__= and two methods, one of which changes
+=self='s stored data and one of which reads it back.
+
+** 12. Reading a failing test, and fixing a bug
+
+Sooner or later, a test will fail on code that already looks basically
+right. When that happens with =C-c C-t=:
+
+1. Read which test failed — its name usually describes what it was checking.
+2. Read the failure message. Something like =AssertionError: 1 != 2= means
+   "the test expected 2, but your code actually produced 1."
+3. Look at the specific line in your function that's responsible for that
+   number, and ask what it does differently from what you intended.
+4. Make the smallest change that fixes that one line, save, and rerun.
+
+This is the entire skill of debugging at this stage: a failing test tells you
+*what* is wrong and often *where*; you don't need to guess. The "Your first
+bug" exercise gives you a function with one line that's subtly wrong (a
+comparison using the wrong symbol) and asks you to find and fix it this way.
+
+** 13. A few things you'll only need occasionally (for now)
+
+You won't need these yet, but they exist, and you'll recognize the names
+later in this unit's exam and practical:
+
+- =SPC p f= opens a file-finder for the current project, in case you ever
+  need to jump to a specific file by name.
+- =SPC g g= opens Git status for the project (this course already tracks
+  your work; you don't need to use this yet, but it's there).
+- Once the Python language server finishes starting on a file (this can take
+  a few seconds after you first open it), pressing =gd= with your cursor on
+  a name jumps to where that name is defined. If nothing happens, wait a
+  moment and try again — the server may still be starting.
+
+* Worked Examples
+
+** Example 1 — From nothing to a passing test
+
+Suppose an exercise defines:
+
+#+begin_src python
+def double(n):
+    raise NotImplementedError("Return n times 2")
+#+end_src
+
+and a test:
+
+#+begin_src python
+def test_doubles_three(self):
+    self.assertEqual(double(3), 6)
+#+end_src
+
+Running =C-c C-t= now shows an error, because the function hasn't been
+written yet — that's the starting point, not a mistake. Press =i=, replace
+the =raise= line with =return n * 2=, press =ESC=, save with =:w RET=, run
+=C-c C-t= again. The test now runs =double(3)=, gets =6=, compares it to the
+expected =6=, and reports =ok=.
+
+** Example 2 — Reading a real failure message
+
+#+begin_src python
+def is_even(n):
+    return n % 2 == 1   # wrong: this checks ODD, not even
+#+end_src
+
+A test =self.assertTrue(is_even(4))= fails with something like
+=AssertionError: False is not true=. Read this as: "the test expected a true
+result, and got a false one." Looking at =is_even=, the comparison === 1=
+checks for a remainder of 1 (odd numbers), when it should check === 0= (no
+remainder — even numbers). Changing =1= to =0= fixes it. Notice you didn't
+need to guess where to look: the failing test named =is_even=, and there was
+exactly one function by that name.
+
+** Example 3 — Boundary values matter
+
+#+begin_src python
+def clothing_advice(temp_f):
+    if temp_f < 40:
+        return "wear a coat"
+    elif temp_f < 60:
+        return "bring a jacket"
+    elif temp_f < 85:
+        return "t-shirt weather"
+    else:
+        return "stay hydrated"
+#+end_src
+
+=clothing_advice(40)= returns ="bring a jacket"=, not ="wear a coat"=,
+because =40 < 40= is false — =40= fails the first condition and falls
+through to the =elif=, where =40 < 60= is true. Whenever a boundary number
+like this appears in a test, work through the comparisons in order,
+one at a time, rather than guessing.
+
+** Example 4 — Two objects, two separate memories
+
+#+begin_src python
+class Dog:
+    def __init__(self, name):
+        self.name = name
+
+    def rename(self, new_name):
+        self.name = new_name
+
+fido = Dog("Fido")
+rex = Dog("Rex")
+fido.rename("Buddy")
+#+end_src
+
+After this, =fido.name= is ="Buddy"= but =rex.name= is still ="Rex"=.
+=fido= and =rex= are two different objects; each has its own =self.name=,
+set independently by its own call to =__init__=, and =fido.rename(...)=
+only ever touches the =self= it was called through — the specific =fido=
+object, not =rex=, and not every =Dog= that will ever exist. This is exactly
+what "Your first class" checks: that two instances of your class don't
+accidentally share state.
+
+* Guided Practice
+
+Work through these in order, in the exercise projects themselves:
+
+1. Open "Hello, you" with =C-c C-e=. Practice pressing =i=, typing, =ESC=,
+   and =:w RET= at least once before you're confident, even on a throwaway
+   line, so the rhythm feels familiar.
+2. Run =C-c C-t= before you've written anything, so you know what a failing
+   run looks like, and again after you finish, so you know what a fully
+   passing run looks like. Compare the two.
+3. Use =M-o= to move between your code window and the test-output window
+   at least once, then move back.
+4. In "Making decisions," before writing any code, write out on paper or in
+   a comment what you think each boundary value (40, 60, 85) should return,
+   then check your function against that after you write it.
+5. In "Loops and lists," deliberately run the tests once with an
+   unhandled empty-list case (if you want to see what that failure looks
+   like) before adding the empty-list check.
+
+* Independent Practice
+
+Six exercises are required, in this order: *Hello, you*, *Basic arithmetic*,
+*Making decisions*, *Loops and lists*, *Writing your own function*, and
+*Your first bug*. Open each with =C-c C-e= from this lesson. A passing
+recorded submission (=C-c C-s=) is required for each before you can finish
+this lesson.
+
+Take them in order — each one uses only what the lesson has covered by that
+point, and each is a little larger than the last.
+
+* Examination Preparation
+
+Without looking back, be able to:
+
+- Say, in your own words, the difference between NORMAL and INSERT state,
+  and which key moves you into each.
+- Name the two keys that run tests, and explain what's different about them.
+- Write a small function using =print=, an f-string, a variable, and a
+  =return=.
+- Write an =if=/=elif=/=else= chain and correctly reason about a boundary
+  value.
+- Write a =for= loop that accumulates a total over a list, including the
+  case where the list is empty.
+- Explain what a specific failing test's message is telling you, and how you
+  would use it to find the responsible line.
+
+The practical examination begins from a fresh, single-file project and uses
+only what this lesson covered. Private checks run once when you submit; you
+cannot use their feedback as hints beforehand, so re-read your code against
+the instructions before submitting. After machine checks pass, an identified
+reviewer must apply the stored rubric; if no one but you is available, the
+engine records that honestly as a self-review rather than treating it as
+equivalent evidence.
+
+* Review
+
+After passing Unit 0, revisit these in normal work, without consulting this
+lesson:
+
+- Next session: open a file, make a small edit, save it, without looking
+  anything up.
+- One week: write a short function from an empty file using =if= and a
+  =for= loop together, without a starter template.
+- One month: read someone else's short Python function you've never seen
+  before and predict what it returns before running it.
+
+A short reference, once the above no longer feels new:
+
+| Key | What it does |
+|-----+---------------|
+| =i= / =ESC= | enter INSERT state / return to NORMAL state |
+| =:w RET= | save the current file |
+| =C-c C-i= | show the current exercise's instructions |
+| =C-c C-t= | run the current exercise's tests |
+| =C-c C-s= | run tests and record a submission |
+| =C-c C-e= | open a coding exercise from the lesson |
+| =M-o= | move to the other window and back |
+| =SPC p f= | find a file by name in the current project |
+| =SPC g g= | open Git status for the project |
+| =gd= | jump to a name's definition (once the language server is running) |
+
+You do not need to memorize this table before starting — every row was
+already used for something concrete earlier in this lesson.

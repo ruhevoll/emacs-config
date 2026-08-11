@@ -1,0 +1,22 @@
+#+title: Podcast feed practical
+
+Complete the package according to the examination instructions.
+
+Episode's representation is exactly:
+
+#+begin_example
+Episode(show='Left Turn', title='Pilot', duration_minutes=42)
+#+end_example
+
+using =repr()= for the string fields, so =eval(repr(episode))= reconstructs
+an equal =Episode=. Two Episodes are equal exactly when all three fields
+match, and equal Episodes must hash equally. =bool(episode)= is =False=
+exactly when =duration_minutes == 0=.
+
+=Feed= holds an ordered sequence of Episodes. =len(feed)= is the episode
+count. Iterating a =Feed= yields its episodes in their original order, and
+the same =Feed= instance may be iterated more than once. =episode in feed=
+tests membership using Episode equality, not identity. Calling
+=feed(show_name)= returns a *new* =Feed= containing only the episodes whose
+=show= field exactly equals =show_name=, in their original relative order,
+without mutating =feed= itself.

@@ -228,7 +228,50 @@
    `(my/radar-sig ((t (:foreground ,blue))))
    `(my/radar-mode-on ((t (:foreground ,accent :weight bold))))
    `(my/radar-mode-off ((t (:foreground ,fg-faint))))
-   `(my/radar-selected ((t (:background ,bg-highlight :foreground ,fg)))))
+   `(my/radar-selected ((t (:background ,bg-highlight :foreground ,fg))))
+
+   ;; --- Minibuffer completion (vertico/orderless/marginalia) ---
+   `(vertico-current ((t (:background ,bg-highlight :foreground ,accent :weight bold))))
+   `(orderless-match-face-0 ((t (:foreground ,accent :weight bold))))
+   `(orderless-match-face-1 ((t (:foreground ,blue :weight bold))))
+   `(orderless-match-face-2 ((t (:foreground ,green :weight bold))))
+   `(orderless-match-face-3 ((t (:foreground ,purple :weight bold))))
+   `(marginalia-documentation ((t (:foreground ,fg-faint :slant italic))))
+   `(marginalia-key ((t (:foreground ,accent))))
+
+   ;; --- eldoc-box hover ---
+   `(eldoc-box-border ((t (:background ,border))))
+   `(eldoc-box-body ((t (:background ,bg-alt :foreground ,fg))))
+
+   ;; --- diff-hl gutter ---
+   `(diff-hl-insert ((t (:foreground ,green :background ,green))))
+   `(diff-hl-change ((t (:foreground ,blue :background ,blue))))
+   `(diff-hl-delete ((t (:foreground ,red :background ,red))))
+
+   ;; --- blamer inline blame ---
+   `(blamer-face ((t (:foreground ,fg-faint :slant italic :height 0.9))))
+
+   ;; --- treemacs ---
+   `(treemacs-root-face ((t (:foreground ,accent :weight bold :height 1.1))))
+   `(treemacs-git-modified-face ((t (:foreground ,yellow))))
+   `(treemacs-git-added-face ((t (:foreground ,green))))
+   `(treemacs-git-renamed-face ((t (:foreground ,blue))))
+   `(treemacs-git-untracked-face ((t (:foreground ,fg-faint :slant italic))))
+   `(treemacs-git-ignored-face ((t (:foreground ,fg-faint))))
+   `(treemacs-git-conflict-face ((t (:foreground ,red :weight bold))))
+
+   ;; --- rainbow-delimiters (dim rotation, not full-saturation rainbow --
+   ;; "terracotta accent sparingly" per HANDOFF.md) ---
+   `(rainbow-delimiters-depth-1-face ((t (:foreground ,fg-dim))))
+   `(rainbow-delimiters-depth-2-face ((t (:foreground ,blue))))
+   `(rainbow-delimiters-depth-3-face ((t (:foreground ,green))))
+   `(rainbow-delimiters-depth-4-face ((t (:foreground ,purple))))
+   `(rainbow-delimiters-depth-5-face ((t (:foreground ,yellow))))
+   `(rainbow-delimiters-depth-6-face ((t (:foreground ,accent-soft))))
+   `(rainbow-delimiters-depth-7-face ((t (:foreground ,fg-faint))))
+   `(rainbow-delimiters-depth-8-face ((t (:foreground ,blue))))
+   `(rainbow-delimiters-depth-9-face ((t (:foreground ,green))))
+   `(rainbow-delimiters-unmatched-face ((t (:foreground ,red :weight bold)))))
 
   (custom-theme-set-variables
    'anthropic-light

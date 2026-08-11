@@ -1,0 +1,38 @@
+#+title: Menu practical
+
+Complete the package according to the examination instructions.
+
+=Catalog= is a normalized-key (case- and whitespace-insensitive) mapping
+from dish name to price. Looking up a dish not present in the catalog
+returns =self.default_price= (configured at construction, default =0.0=)
+instead of raising, via =__missing__=.
+
+=merge_menus(base, specials)= normalizes both mappings' keys and returns a
+new plain =dict= in which =specials= overrides =base= on a conflicting
+normalized key, built with the =|= operator. Neither argument is mutated.
+
+=build_tag_index(dish_tags)= inverts a dish-name -> set-of-tags mapping into
+a tag -> set-of-dish-names index. =dishes_with_all_tags(index, tags)= returns
+the dishes carrying every tag in =tags= (set intersection; empty set if
+=tags= is empty). =dishes_with_any_tag(index, tags)= returns the dishes
+carrying at least one tag in =tags= (set union; empty set if =tags= is
+empty).
+
+The stable catalog report is exactly, dishes sorted alphabetically by
+normalized name, each price with exactly two decimal places, or
+=Catalog: (empty)= when there are no dishes:
+
+#+begin_example
+Catalog:
+  falafel wrap: 8.50
+  soup: 4.00
+#+end_example
+
+The stable tag summary is exactly, tags sorted alphabetically with their
+dish counts, or =Tags: (none)= when the index is empty:
+
+#+begin_example
+Tags:
+  gluten-free: 2
+  vegan: 2
+#+end_example

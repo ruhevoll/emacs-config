@@ -1,0 +1,41 @@
+#+title: Intake practical
+
+Complete the package according to the examination instructions.
+
+An import file is a 4-byte header followed by a UTF-8-encoded text body:
+
+- Bytes 0-1: the literal magic =b"IN"=.
+- Bytes 2-3: the record count, as a big-endian unsigned 16-bit integer
+  (=struct= format =">H"=).
+- The remaining bytes: zero or more =id,display_name= records, one per
+  line, optionally preceded by a UTF-8 byte-order mark.
+
+A header whose magic does not match, or whose declared count does not equal
+the number of records actually found in the body, is malformed and must
+raise =ValueError=. Malformed UTF-8 in the body must raise
+=UnicodeDecodeError= — do not swallow it.
+
+=normalize_key= builds a canonical lookup key from a display name: NFC
+normalization, then casefolding, then substituting this unit's two
+explicitly-defined confusable characters (see =CONFUSABLES= in
+=normalize.py=) for their Latin look-alikes. Two records whose display
+names produce the same key — whether because of combining-mark spelling,
+case, or a confusable character — are duplicates of each other, even though
+their original =display_name= text is preserved unchanged in the returned
+records.
+
+=import_file= must accept a path with a non-ASCII filename without any
+special handling; =pathlib.Path= and the standard filesystem calls already
+handle this correctly for ordinary text filenames.
+
+The stable import report is exactly:
+
+#+begin_example
+Records: 3
+Duplicate groups:
+  jose: g1 (José), g2 (José)
+#+end_example
+
+Duplicate groups are sorted by key; entries within a group appear in
+file order as =id (display_name)=, comma-space-joined. When there are no
+duplicate groups, the second line is exactly =Duplicate groups: (none)=.

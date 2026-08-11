@@ -1,0 +1,26 @@
+{
+  "exercises": [
+    {
+      "id": "scoreboard-build",
+      "title": "Scoreboard build and matching lab",
+      "instructions": "Complete the scoreboard package. Preserve the public function names and do not edit tests to make them pass. Rows are TEAM,ROUND1,ROUND2,...; a team may instead report TEAM,WITHDRAWN or TEAM,DISQUALIFIED,REASON. parse_row uses a match statement to return (\"scored\", team, round_scores, total), (\"withdrawn\", team), or (\"disqualified\", team, reason); an unrecognized shape raises ValueError. parse_rows parses every nonblank row in order. standings ranks scored teams by total descending, ties broken by team name, and excludes withdrawn/disqualified teams. round_average returns the mean score for one round index across scored teams that played it, or 0.0 if none did. render_scoreboard emits the exact report used by the tests. Make the CLI read UTF-8 and print the report.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/scoreboard-build",
+      "entry_file": "scoreboard/scoring.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "seatmap-debugging",
+      "title": "Seatmap aliasing and slicing debugging lab",
+      "instructions": "Repair the seatmap package without changing its public API or weakening tests. build_grid must return rows that can be reserved independently. block must return exactly row_count rows starting at start_row. sort_by_price must order seats cheapest first, ties broken by row then column. record_sale must not share a log across independent calls that do not supply one. apply_discount must return prices reduced by the discount without mutating the caller's list. Record one debugger-assisted causal investigation in DEBUGGING.org: symptom, hypothesis, breakpoint/observation, root cause, and correction.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/seatmap-debugging",
+      "entry_file": "seatmap/grid.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    }
+  ]
+}

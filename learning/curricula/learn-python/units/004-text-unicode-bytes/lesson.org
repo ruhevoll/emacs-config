@@ -1,0 +1,440 @@
+#+title: Unit 4 — Text, Unicode, Bytes, and Binary Boundaries
+#+learning_id: text-unicode-bytes
+#+startup: overview
+
+* Objectives
+
+By the end of this unit, you will be able to:
+
+- Explain the difference between a Unicode code point and a byte, and state
+  why =len= means something different for a =str= and for the =bytes= that
+  encode it.
+- Choose an =errors=​= handling strategy (=strict=, =replace=, =ignore=,
+  =backslashreplace=) for a given situation and justify the choice.
+- Explain why two strings that look identical on screen can fail an ===
+  comparison, and fix it using =unicodedata.normalize=.
+- Distinguish =str.casefold= from =str.lower= and state a case where they
+  differ.
+- Detect and strip a UTF-8 byte-order mark before treating file contents as
+  ordinary text.
+- Explain why a program should always pass an explicit =encoding=​= rather
+  than relying on the platform's default, and describe a concrete failure
+  that follows from not doing so.
+- Parse a small fixed-layout binary header with =struct= and explain why
+  slicing raw bytes at an arbitrary offset can split a multi-byte character.
+- Draw and defend an explicit text/binary boundary in a small program:
+  decode as early as possible on input, encode as late as possible on output.
+
+This unit assumes Unit 3's mapping and set fluency (used here for
+deduplication) and Unit 2's structural comfort with sequences (used here for
+byte slicing). Every failure mode in this unit follows from one fact: a
+=str= is a sequence of Unicode code points, and a file, a socket, or a
+process's standard input is a sequence of bytes — something in your program
+must decide, explicitly, where one becomes the other.
+
+* Lesson
+
+** 1. Code points versus bytes
+
+A Unicode *code point* is a number assigned to a character by the Unicode
+standard — =U+00E9= for =é=, =U+0041= for =A=. A =str= in Python is a
+sequence of code points; iterating it or asking for its =len= counts
+characters, not storage:
+
+#+begin_src python
+len("café")        # 4 — four code points
+len("café".encode("utf-8"))   # 5 — 'é' takes two bytes in UTF-8
+#+end_src
+
+A *byte* is a number from 0 to 255 with no inherent meaning as text. An
+*encoding* is a specific, reversible rule for turning code points into bytes
+(=str.encode=) and back (=bytes.decode=). UTF-8 is the encoding you should
+default to almost everywhere: it represents every Unicode code point, is
+backward-compatible with ASCII for the first 128 code points (so plain
+English text is byte-identical in ASCII and UTF-8), and uses a variable
+number of bytes — one to four — per code point.
+
+Never assume =1 character == 1 byte=. Code that indexes or slices bytes as
+though they were characters, or that compares a byte count against an
+expected character count, is a latent bug outside the ASCII range.
+
+** 2. Encoding and decoding can fail
+
+=str.encode(encoding)= fails with =UnicodeEncodeError= when the target
+encoding cannot represent some code point in the string:
+
+#+begin_src python
+"café".encode("ascii")
+# UnicodeEncodeError: 'ascii' codec can't encode character '\xe9'
+# in position 3: ordinal not in range(128)
+#+end_src
+
+=bytes.decode(encoding)= fails with =UnicodeDecodeError= when the bytes are
+not a valid sequence for that encoding — corrupted data, the wrong encoding
+entirely, or a byte string sliced at the wrong place (Section 7):
+
+#+begin_src python
+b"\xff".decode("utf-8")
+# UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff
+# in position 0: invalid start byte
+#+end_src
+
+Both methods accept an =errors=​= keyword that changes what happens on a
+failure instead of raising:
+
+| Strategy | Effect on b"\xff".decode("utf-8", errors=...) |
+|----------+------------------------------------------------|
+| =strict= (default) | raises =UnicodeDecodeError= |
+| =replace= | =U+FFFD REPLACEMENT CHARACTER= in place of each bad byte |
+| =ignore= | the bad bytes are silently dropped |
+| =backslashreplace= | a visible escape like =\xff= in place of each bad byte |
+
+Choose deliberately. =replace= is right when you must produce *some* text
+and a visible placeholder is acceptable — a log viewer, for instance.
+=ignore= is right only when you have already decided the malformed bytes
+carry no information you need, such as a byte string you are safely
+truncating for a preview and do not intend to redecode later. =ignore= used
+on a boundary that must be exact — parsing a length-prefixed record, say —
+turns a detectable corruption into silent data loss, which is worse than
+the exception it replaces. When in doubt, let =strict= raise: a loud failure
+at the point of corruption is far easier to diagnose than wrong data three
+functions downstream.
+
+** 3. Normalization: when equal-looking text is not equal-coded
+
+Some characters, such as =é=, can be represented two ways: as one
+*precomposed* code point (=U+00E9=), or as a *base letter followed by a
+combining mark* (=U+0065 U+0301=, "e" then "combining acute accent"). Both
+render identically in a font, but they are different sequences of code
+points, so =str.__eq__= — which compares code points, not rendered
+appearance — says they are unequal:
+
+#+begin_src python
+precomposed = "Jos" + "é"       # J o s é  (é is one code point)
+decomposed  = "Jose" + "́"      # J o s e + combining acute accent
+precomposed == decomposed            # False — visually identical, code-point-different
+#+end_src
+
+=unicodedata.normalize(form, text)= rewrites text into one of four standard
+forms so that equivalent representations become code-point-identical:
+
+- =NFC= (canonical composition): combine base+mark sequences into
+  precomposed characters wherever a precomposed form exists. This is the
+  usual choice for comparison and storage.
+- =NFD= (canonical decomposition): the reverse — split precomposed
+  characters into base+mark sequences.
+- =NFKC= / =NFKD=: like =NFC=/=NFD=, but also apply *compatibility*
+  decompositions that collapse formatting distinctions Unicode considers
+  equivalent in meaning but not in appearance — for example, a full-width
+  digit or a typographic ligature is folded toward its ordinary form. Use
+  the =K= forms only when you specifically want to erase those formatting
+  distinctions; they lose information =NFC=/=NFD= preserve.
+
+#+begin_src python
+import unicodedata
+unicodedata.normalize("NFC", decomposed) == precomposed   # True
+#+end_src
+
+Normalize *before* comparing or using text as a lookup key, not after —
+there is no way to recover the fact that two already-compared strings were
+"probably the same" once the comparison has already returned =False=.
+
+** 4. Case folding is not the same as lowercasing
+
+=str.lower()= lowercases text using ordinary case rules. =str.casefold()= is
+a more aggressive transformation designed specifically for *caseless
+matching* — comparing text while ignoring case — and it can change more than
+=lower= does:
+
+#+begin_src python
+"Straße".lower()      # 'straße'  — ß is already lowercase; unchanged
+"Straße".casefold()   # 'strasse' — casefold expands ß to 'ss' for matching
+#+end_src
+
+For a case-insensitive lookup key or comparison, prefer =casefold=; reserve
+=lower= for display purposes where you specifically want ordinary
+lowercasing and not this more aggressive matching transformation. A
+normalize-then-casefold pipeline (=NFC= first, =casefold= second) is the
+standard way to build a canonical key from user-entered text — casefolding
+first can leave a normalization difference such as combining-mark spelling
+unresolved, because casefolding does not recompose combining sequences on
+its own. Order matters here for another reason too: applying a
+substitution table for look-alike characters (Section 8) after casefolding,
+rather than before, means the table only needs lowercase entries, since by
+that point every letter — Latin or otherwise — has already been folded to
+its lowercase form.
+
+** 5. The byte-order mark
+
+Some tools write a UTF-8 file with a *byte-order mark* (BOM) — the three
+bytes =b"\xef\xbb\xbf"= — at the very start, as a signal "this file is
+UTF-8." UTF-8 itself does not need a BOM to be unambiguous (unlike UTF-16,
+where a BOM also communicates byte order), so a BOM in a UTF-8 file is
+purely a marker some producers add and some readers expect.
+
+If you decode such a file with plain =utf-8=, the BOM decodes successfully
+but leaves a stray =U+FEFF= (ZERO WIDTH NO-BREAK SPACE) character at the
+front of your text — invisible, but present, and capable of breaking an
+exact-match comparison against text that has no such prefix. Two ways to
+handle it: decode with the =utf-8-sig= codec, which detects and strips a
+leading BOM automatically (and works identically on files that have no
+BOM), or check for and slice off =codecs.BOM_UTF8= yourself before decoding
+with plain =utf-8=. Either is correct; picking neither, and simply hoping no
+input file has a BOM, is not.
+
+** 6. Never rely on the platform's default encoding
+
+=open(path)= without an =encoding=​= argument does not use a fixed,
+predictable encoding — it uses =locale.getpreferredencoding()=, which
+depends on the *environment the code happens to run in*: the operating
+system, the user's locale settings, and even the account executing a
+scheduled job can each imply a different default. Code that works on a
+developer's own machine can misbehave — reading the wrong bytes as the
+wrong characters, or raising =UnicodeDecodeError= on data that decodes
+fine elsewhere — the moment it runs somewhere with a different default.
+
+#+begin_src python
+with open(path, encoding="utf-8") as source:   # always name the encoding
+    text = source.read()
+#+end_src
+
+There is effectively never a good reason to omit =encoding=​= from a text-mode
+=open= call in code meant to run in more than one place. Decide the encoding
+you actually expect — usually =utf-8= for anything you control — and say so
+in the code, rather than letting the answer depend on whichever machine
+happens to run it.
+
+** 7. Bytes are not characters: slicing hazards and =struct=
+
+=bytes= and =bytearray= (the mutable counterpart) index and slice exactly
+like a =list= of small integers — because that is what they are. Slicing a
+UTF-8-encoded byte string at an arbitrary offset has no awareness of where
+one character's encoding ends and the next begins, so a slice can land in
+the middle of a multi-byte character:
+
+#+begin_src python
+data = "abcé".encode("utf-8")   # b'abc\xc3\xa9' — 'é' is bytes 0xc3 0xa9
+data[:4]                        # b'abc\xc3'     — the trailing byte of 'é' only
+data[:4].decode("utf-8")        # UnicodeDecodeError: unexpected end of data
+#+end_src
+
+This is a real hazard whenever you truncate encoded bytes by a byte count
+rather than a character count — a fixed-size preview, a network buffer, a
+length-limited field. If truncation to a byte budget is the actual
+requirement (not truncation to a character count), decode the truncated
+slice with =errors="ignore"= so an incomplete trailing character is dropped
+rather than raising; that is one of the few places =ignore= is the right
+tool, precisely because you have already decided the boundary is a byte
+count and any partial character beyond it carries no usable information.
+
+=struct.pack=/=struct.unpack= parse and build fixed-layout binary data —
+headers, counts, flags — using a compact format string. =">H"= means "big
+endian, one unsigned 16-bit integer":
+
+#+begin_src python
+import struct
+struct.pack(">H", 300)              # b'\x01,'  — 300 as two big-endian bytes
+struct.unpack(">H", b"\x01,")       # (300,)    — always returns a tuple
+#+end_src
+
+Regular expressions follow the same str/bytes separation as everything
+else: a pattern compiled from a =str= (=re.compile(r"...")=) can only match
+=str= subjects, and a pattern compiled from =bytes= (=re.compile(rb"...")=)
+can only match =bytes= subjects — mixing them raises =TypeError= immediately
+rather than silently doing the wrong thing.
+
+** 8. Confusable characters
+
+Some characters from *different* scripts are visually indistinguishable in
+most fonts — a deliberate hazard when text originates from an untrusted or
+unknown source. This unit treats exactly two such pairs as "confusable," to
+keep the idea concrete and testable rather than depending on an external
+confusables database: Cyrillic =а= (=U+0430=, CYRILLIC SMALL LETTER A) versus
+Latin =a= (=U+0061=), and Cyrillic =е= (=U+0435=, CYRILLIC SMALL LETTER IE)
+versus Latin =e= (=U+0065=) — both common enough letters that either could
+plausibly appear, by accident or otherwise, in ordinary display text that
+looks completely unremarkable. Detecting or normalizing this handful of
+look-alikes is a small table lookup, applied after casefolding as described
+in Section 4; a general-purpose confusables detector covering the full
+Unicode standard is a much larger undertaking and out of scope here.
+
+** 9. Drawing the text/binary boundary
+
+A well-structured program decodes bytes to =str= as early as possible on
+every input path (a file read, a socket recv, a subprocess's stdout) and
+encodes =str= back to bytes as late as possible on every output path,
+keeping the entire interior of the program working in one consistent type —
+=str=. Code that passes raw bytes deep into business logic "to deal with
+later" tends to accumulate encoding decisions in places that have no
+context for making them correctly, and tends to rediscover the slicing and
+comparison hazards above far from where the bytes originated. Treat "what
+encoding is this, and has it been decoded yet" as a fact that should be
+answerable, and be enforced, at the boundary — not a question the code asks
+itself again in the middle.
+
+* Worked Examples
+
+** Example 1 — Diagnosing a silently-swallowed error
+
+#+begin_src python
+def load_names(path):
+    with open(path, encoding="utf-8") as source:
+        return [line.strip() for line in source]
+
+names = load_names("roster.txt")
+"José" in names   # False, even though the file visibly contains "José"
+#+end_src
+
+Nothing in =load_names= is wrong on its own — the file was read correctly
+with an explicit encoding. The defect is downstream: the file's "José" was
+saved by an editor that used a combining accent (=NFD=-like), while the
+literal ="José"= in the comparison is precomposed (=NFC=). Reading fixed the
+encoding boundary; it did not fix a normalization mismatch, because
+normalization is not something =open= or =decode= perform automatically.
+The fix is to normalize both sides — the loaded names and the comparison
+value — with =unicodedata.normalize("NFC", ...)= before comparing.
+
+** Example 2 — Choosing =errors=​= deliberately
+
+#+begin_src python
+def preview(raw_bytes: bytes, byte_limit: int) -> str:
+    return raw_bytes[:byte_limit].decode("utf-8", errors="ignore")
+#+end_src
+
+Here =errors="ignore"= is a *considered* choice, not a shortcut: the
+function's contract is "at most =byte_limit= bytes of preview text," so a
+character straddling that boundary is, by definition, outside the contract,
+and dropping its incomplete trailing bytes is exactly correct. Contrast
+with a function parsing a length-prefixed protocol field, where the same
+=errors="ignore"= would hide genuine data corruption instead of correctly
+truncating an intentional preview — the same code is right in one context
+and wrong in the other, depending on what the byte boundary actually means.
+
+** Example 3 — A header that lies about its contents
+
+#+begin_src python
+import struct
+
+def parse_header(data: bytes) -> int:
+    magic, count_bytes = data[:2], data[2:4]
+    if magic != b"IN":
+        raise ValueError(f"bad header magic: {magic!r}")
+    (count,) = struct.unpack(">H", count_bytes)
+    return count
+#+end_src
+
+A binary format's header is a claim, not a guarantee — code that reads the
+body should verify the claim rather than trusting it. If a declared record
+count does not match how many records the body actually contains, that
+mismatch should raise rather than silently truncating or padding the
+result; a header/body disagreement usually means the file was corrupted,
+truncated, or produced by an incompatible writer, and continuing anyway
+would hand a caller data that looks valid but is not.
+
+** Example 4 — A confusable that would otherwise hide a duplicate
+
+#+begin_src python
+"Аlex"  # starts with CYRILLIC CAPITAL LETTER A (U+0410), not Latin 'A'
+"Alex"  # ordinary Latin text
+#+end_src
+
+Printed side by side in most fonts, these are indistinguishable. Compared
+with ===, or used as two different dictionary keys, they are entirely
+separate — which is exactly the failure mode Section 8's normalization
+table exists to catch: casefold first (Cyrillic =А= casefolds to Cyrillic
+=а=, U+0430, not to Latin =a=), *then* substitute the small confusables
+table, so both spellings collapse to the same canonical key regardless of
+which one used the look-alike letter.
+
+* Guided Practice
+
+Perform these drills using the first required exercise project once you
+have it open.
+
+1. In an inferior Python process (=SPC o t= or a REPL), encode a string
+   containing at least one non-ASCII character to =utf-8=, print its
+   =len()= alongside the original string's =len()=, and confirm they
+   differ.
+2. Construct two spellings of the same visible text — one precomposed, one
+   using a combining mark — using explicit =\uXXXX= escapes so you know
+   exactly which is which, and confirm by hand that =normalize("NFC", ...)=
+   makes them equal.
+3. Deliberately decode a byte string sliced at the wrong offset and read
+   the resulting =UnicodeDecodeError= message closely — note which byte
+   position it names and confirm that position is where a multi-byte
+   character was cut.
+4. Use =SPC b i= to jump among a module's functions without scrolling while
+   tracing where bytes become text.
+5. Use =C-c C-t= after every meaningful change rather than after finishing
+   an entire file.
+6. When a test fails with an unexpected =UnicodeDecodeError= or a
+   comparison that "should" be true is =False=, set a breakpoint with
+   =SPC l B= immediately before the suspect decode or comparison and
+   inspect the actual bytes or code points involved, rather than guessing.
+
+* Independent Practice
+
+Two exercises are required:
+
+1. *Roster normalization*: ingest dirty, multilingual signup rows (mixed
+   case, stray whitespace, and both precomposed and combining-mark
+   spellings of the same name) and deduplicate them by a normalized key,
+   while leaving each kept entry's original display text exactly as
+   entered.
+2. *Transcript debugging lab*: diagnose several real, independent
+   text/bytes defects in a small package — a hardcoded wrong encoding, an
+   unsafe byte-count truncation, a comparison missing normalization, and a
+   =str=/=bytes= mixing bug. Record one debugger-assisted investigation in
+   =DEBUGGING.org=.
+
+Open them with =C-c C-e=. A passing recorded submission is required for
+each. Passing the visible tests is necessary but not sufficient
+preparation for the examination; also check what happens with an empty
+input, a name that is entirely ASCII, and a name using one of this unit's
+two confusable characters.
+
+* Examination Preparation
+
+Without looking back, be able to:
+
+- Explain why a =str='s length and its UTF-8-encoded length can differ, and
+  give a concrete example.
+- Choose an =errors=​= strategy for a stated scenario and justify why the
+  other three would be worse there.
+- Explain why two visually-identical strings can compare unequal, and state
+  the fix.
+- State one concrete way =casefold= and =lower= can disagree.
+- Explain what a UTF-8 BOM is and how to handle a file that might have one.
+- Explain, with a specific failure scenario, why relying on the platform's
+  default encoding is a bug waiting to happen.
+- Explain why slicing raw UTF-8 bytes at an arbitrary offset is risky, and
+  when decoding the result with =errors="ignore"= is actually the right
+  fix rather than a way to hide a bug.
+- State the text/binary boundary discipline in one sentence: decode early,
+  encode late.
+
+The practical examination begins from a fresh project. Private checks run
+once when you submit. You cannot use test feedback as hints during the
+exam. After machine checks pass, an identified reviewer must apply the
+stored rubric, which in this unit includes a written defense of exactly
+where you drew the text/binary boundary; if you are reviewing your own
+work because no independent reviewer is available, say so honestly when
+prompted.
+
+* Review
+
+After passing Unit 4, revisit these skills in normal work:
+
+- Next session: without looking anything up, write the four =errors=​=
+  strategy names and one correct use for each.
+- One week: given an unfamiliar file-reading function, check whether it
+  passes an explicit =encoding=​= and whether it could receive a BOM.
+- One month: find a real place (in this configuration's Lisp, or in any
+  project you have access to) where text crosses a process, file, or
+  network boundary, and identify exactly where the decode and encode calls
+  are — or should be.
+
+Unit 3's normalized-key mappings and this unit's normalized comparison keys
+are the same idea applied to a new problem: canonicalize once, at a single
+well-defined point, rather than trying to compare or look up raw,
+un-normalized input everywhere it appears.

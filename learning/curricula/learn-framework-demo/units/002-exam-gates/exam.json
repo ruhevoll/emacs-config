@@ -1,0 +1,32 @@
+{
+  "passing_score": 1.0,
+  "questions": [
+    {
+      "id": "failed-attempt",
+      "type": "exact",
+      "prompt": "Does a failed unit examination unlock the next unit? Answer yes or no.",
+      "answer": "no"
+    }
+  ],
+  "practical": {
+    "title": "Implement an examination gate",
+    "instructions": "Implement may_advance. Only a passed examination permits advancement.",
+    "starter": "assessment/starter",
+    "entry_file": "gate.py",
+    "test_command": ["python3", "{assessment}/assessment/hidden_test.py", "{workspace}"],
+    "constraints": [
+      {
+        "id": "syntax",
+        "command": ["python3", "-m", "py_compile", "{workspace}/gate.py"]
+      }
+    ],
+    "rubric": [
+      {
+        "id": "clarity",
+        "description": "The implementation is direct and clearly expresses the gate rule",
+        "max_score": 2
+      }
+    ],
+    "rubric_passing_score": 1.0
+  }
+}

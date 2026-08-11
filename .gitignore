@@ -47,3 +47,13 @@ node_modules/
 # folder, not git, to avoid two mechanisms fighting over the same files.
 snippets/
 .claude/
+
+# Compiled tree-sitter grammars (machine/arch-specific; rebuild with
+# M-x my/treesit-install-grammars) and misc local UI caches.
+tree-sitter/
+.cache/
+
+# Separate scratch project, not part of this Emacs config.
+/city/
+/lisp/city/
+/lisp/init-city.el

@@ -1,0 +1,26 @@
+{
+  "exercises": [
+    {
+      "id": "gallery-copying",
+      "title": "Gallery copy protocol and weak-reference registry",
+      "instructions": "Complete the gallery package. Preserve the public class and method names and do not edit tests to make them pass. Album.__copy__ must return a new Album whose photo list is independent of the original's (adding or removing a photo on one does not affect the other) but whose Photo objects are the SAME objects as the original's (mutating a shared Photo's fields, such as tags, is visible through both). Album.__deepcopy__ must return a new Album whose Photo objects are themselves independent deep copies (built via copy.deepcopy(self._photos, memo)), so mutating a Photo's tags in the deep copy never affects the original. PhotoRegistry must be backed by a weakref.WeakValueDictionary so that once nothing outside the registry references a given Photo, that entry disappears on its own after garbage collection, without the registry itself keeping the photo alive.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/gallery-copying",
+      "entry_file": "gallery/album.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "board-state-debugging",
+      "title": "Task board shared-state debugging lab",
+      "instructions": "Repair the board package without changing its public API or weakening tests. Board.tasks_in_column must return a defensive copy of the column's list, not the live internal list, so a caller mutating the returned list cannot corrupt the board's actual state. snapshot(board) must return a fully independent copy of board (via copy.deepcopy), not a shallow copy.copy that still shares the same underlying columns dict and lists. archive_completed's archive parameter must not be a mutable default argument shared across calls; give each call that omits archive its own fresh list, while still appending to and returning a list the caller explicitly supplied. Record one debugger-assisted causal investigation in DEBUGGING.org: symptom, hypothesis, breakpoint/observation, root cause, and correction.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/board-state-debugging",
+      "entry_file": "board/board.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    }
+  ]
+}

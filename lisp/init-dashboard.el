@@ -489,6 +489,7 @@ enough to see at a glance whether anything needs your attention."
         (cons "Radar" (lambda () (my/radar-open)))
         (cons "Now Playing" (lambda () (my/np-open)))
         (cons "2048" (lambda () (my/2048)))
+        (cons "City" (lambda () (my/city-open)))
         (cons "Capture" (lambda () (org-capture)))
         (cons "Config" (lambda () (find-file (locate-user-emacs-file "init.el")))))
   "Secondary dashboard actions, reachable via the More menu (`m').
@@ -540,7 +541,7 @@ Everything else lives behind `my/dash-more' (the More pill, or `m')."
                                         "Open the Dev desk (TeX documents, code projects)")
                (my/dash--button-string "More" bg fg
                                         (lambda (&rest _) (interactive) (my/dash-more))
-                                        "Agenda, Radar, Now Playing, 2048, Capture, Config")))
+                                        "Agenda, Radar, Now Playing, 2048, City, Capture, Config")))
          (pad (max 0 (round (/ (- my/dash-width (my/dash--pixel-cols row)) 2)))))
     (insert (make-string pad ?\s) row)
     (insert "\n\n")))

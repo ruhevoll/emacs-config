@@ -1,0 +1,12 @@
+{
+  "passing_score": 1.0,
+  "questions": [
+    {
+      "id": "unlock-rule",
+      "type": "multiple-choice",
+      "prompt": "What unlocks the next unit?",
+      "choices": ["Opening the lesson", "Passing the current unit examination", "Starting another course"],
+      "answer": "Passing the current unit examination"
+    }
+  ]
+}

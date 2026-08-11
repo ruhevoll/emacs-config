@@ -1,0 +1,274 @@
+{
+  "passing_score": 0.85,
+  "questions": [
+    {
+      "id": "is-vs-eq",
+      "type": "multiple-choice",
+      "prompt": "What does the `is` operator test?",
+      "choices": [
+        "Whether two names refer to the identical object",
+        "Whether two objects have equal value",
+        "Whether two objects have the same type",
+        "Whether two objects are both truthy"
+      ],
+      "answer": "Whether two names refer to the identical object"
+    },
+    {
+      "id": "type-builtin",
+      "type": "multiple-choice",
+      "prompt": "Which built-in returns an object's class?",
+      "choices": ["type(obj)", "id(obj)", "dir(obj)", "repr(obj)"],
+      "answer": "type(obj)"
+    },
+    {
+      "id": "id-builtin",
+      "type": "multiple-choice",
+      "prompt": "What does id(obj) return?",
+      "choices": [
+        "An integer identifying the object for its lifetime",
+        "The object's hash value",
+        "The object's type name",
+        "The number of references to the object"
+      ],
+      "answer": "An integer identifying the object for its lifetime"
+    },
+    {
+      "id": "instance-dunder-lookup",
+      "type": "multiple-choice",
+      "prompt": "obj.__len__ = lambda: 5 assigns __len__ directly on an instance. Will len(obj) use it?",
+      "choices": [
+        "No, len() looks up __len__ on the type, not the instance",
+        "Yes, len() always checks the instance dictionary first",
+        "Only if the class also defines __getattr__",
+        "Only for built-in types, not user classes"
+      ],
+      "answer": "No, len() looks up __len__ on the type, not the instance"
+    },
+    {
+      "id": "dispatch-len",
+      "type": "multiple-choice",
+      "prompt": "What does len(x) actually call?",
+      "choices": [
+        "type(x).__len__(x)",
+        "x.__len__",
+        "x.length()",
+        "The built-in len() computes size without calling any method"
+      ],
+      "answer": "type(x).__len__(x)"
+    },
+    {
+      "id": "str-fallback",
+      "type": "multiple-choice",
+      "prompt": "When a class defines __repr__ but not __str__, what does str(obj) do?",
+      "choices": [
+        "Falls back to calling __repr__",
+        "Raises AttributeError",
+        "Returns the class name only",
+        "Returns an empty string"
+      ],
+      "answer": "Falls back to calling __repr__"
+    },
+    {
+      "id": "repr-purpose",
+      "type": "multiple-choice",
+      "prompt": "What is __repr__ primarily for?",
+      "choices": [
+        "An unambiguous, developer-facing representation, ideally re-creatable",
+        "A localized, end-user-facing message",
+        "A machine-readable binary encoding for storage",
+        "A hash of the object's contents"
+      ],
+      "answer": "An unambiguous, developer-facing representation, ideally re-creatable"
+    },
+    {
+      "id": "default-eq",
+      "type": "multiple-choice",
+      "prompt": "What does the default __eq__ inherited from object compare?",
+      "choices": [
+        "Object identity",
+        "All instance attributes by value",
+        "The objects' __repr__ strings",
+        "The objects' hash values"
+      ],
+      "answer": "Object identity"
+    },
+    {
+      "id": "not-implemented-vs-error",
+      "type": "multiple-choice",
+      "prompt": "What should __eq__ return when compared against a type it does not know how to handle?",
+      "choices": [
+        "The NotImplemented singleton",
+        "Raise NotImplementedError",
+        "False",
+        "Raise TypeError directly"
+      ],
+      "answer": "The NotImplemented singleton"
+    },
+    {
+      "id": "hash-eq-contract",
+      "type": "multiple-choice",
+      "prompt": "Why must objects that compare equal also have equal hashes?",
+      "choices": [
+        "Dictionaries and sets locate keys by hash first, then confirm with __eq__",
+        "It is only a style convention with no runtime effect",
+        "Python raises an error at class definition time otherwise",
+        "It makes __repr__ faster to compute"
+      ],
+      "answer": "Dictionaries and sets locate keys by hash first, then confirm with __eq__"
+    },
+    {
+      "id": "eq-without-hash",
+      "type": "multiple-choice",
+      "prompt": "What happens when a class defines __eq__ but not __hash__?",
+      "choices": [
+        "Python sets __hash__ to None, making instances unhashable",
+        "Python leaves the inherited identity-based __hash__ unchanged",
+        "Python raises a SyntaxError at class definition",
+        "Python automatically derives __hash__ from __eq__'s fields"
+      ],
+      "answer": "Python sets __hash__ to None, making instances unhashable"
+    },
+    {
+      "id": "hash-mutable-danger",
+      "type": "multiple-choice",
+      "prompt": "Why is it dangerous to base an object's __hash__ on a field that can change after construction?",
+      "choices": [
+        "The object can become unfindable in a set/dict after its hash changes",
+        "Python forbids hashing mutable-looking values at runtime",
+        "It has no real risk as long as __eq__ is also based on that field",
+        "It makes the object's __repr__ incorrect"
+      ],
+      "answer": "The object can become unfindable in a set/dict after its hash changes"
+    },
+    {
+      "id": "bool-len-fallback",
+      "type": "multiple-choice",
+      "prompt": "A class defines __len__ but not __bool__. What is bool(obj) for an instance where len(obj) == 0?",
+      "choices": ["False", "True", "Raises TypeError", "None"],
+      "answer": "False"
+    },
+    {
+      "id": "bool-len-agreement",
+      "type": "multiple-choice",
+      "prompt": "A class defines __len__ correctly but also defines __bool__ to always return True. What is wrong?",
+      "choices": [
+        "An empty instance will be truthy, contradicting the __len__-based expectation",
+        "Nothing; __bool__ always overrides __len__ safely",
+        "Python will raise an error because both are defined",
+        "__len__ becomes unreachable once __bool__ exists"
+      ],
+      "answer": "An empty instance will be truthy, contradicting the __len__-based expectation"
+    },
+    {
+      "id": "iterator-protocol",
+      "type": "multiple-choice",
+      "prompt": "What must an iterator's __next__ do once there are no more items?",
+      "choices": [
+        "Raise StopIteration",
+        "Return None",
+        "Return an empty list",
+        "Raise IndexError"
+      ],
+      "answer": "Raise StopIteration"
+    },
+    {
+      "id": "for-loop-protocol",
+      "type": "multiple-choice",
+      "prompt": "What does a for loop do internally to consume an iterable?",
+      "choices": [
+        "Calls iter() once to get an iterator, then calls next() repeatedly",
+        "Calls __getitem__ with increasing integers only",
+        "Copies the iterable into a list first",
+        "Calls next() directly on the iterable without calling iter()"
+      ],
+      "answer": "Calls iter() once to get an iterator, then calls next() repeatedly"
+    },
+    {
+      "id": "iter-freshness",
+      "type": "multiple-choice",
+      "prompt": "Why should a collection's __iter__ normally return a fresh iterator object on every call?",
+      "choices": [
+        "So the collection can be iterated more than once, independently, each time",
+        "Because Python requires a new object identity on every method call",
+        "To avoid defining __len__ separately",
+        "Fresh iterators are required for __contains__ to work at all"
+      ],
+      "answer": "So the collection can be iterated more than once, independently, each time"
+    },
+    {
+      "id": "contains-fallback",
+      "type": "multiple-choice",
+      "prompt": "A class defines __iter__ but not __contains__. What does the `in` operator do?",
+      "choices": [
+        "Iterates the object and compares each item with == until one matches",
+        "Raises TypeError immediately",
+        "Always returns False",
+        "Compares only by identity against each item"
+      ],
+      "answer": "Iterates the object and compares each item with == until one matches"
+    },
+    {
+      "id": "contains-identity-bug",
+      "type": "multiple-choice",
+      "prompt": "A __contains__ method checks `any(item is target for item in self._items)`. Why is this usually wrong?",
+      "choices": [
+        "An equal-but-distinct object will incorrectly test as not contained",
+        "It is faster than using == and therefore always preferred",
+        "`is` cannot be used inside a generator expression",
+        "It will raise a TypeError for any argument"
+      ],
+      "answer": "An equal-but-distinct object will incorrectly test as not contained"
+    },
+    {
+      "id": "callable-objects",
+      "type": "multiple-choice",
+      "prompt": "What makes an instance usable as obj(arguments)?",
+      "choices": [
+        "Defining __call__ on its class",
+        "Defining __init__ with extra parameters",
+        "Inheriting from a built-in function type",
+        "Defining __getattr__"
+      ],
+      "answer": "Defining __call__ on its class"
+    }
+  ],
+  "practical": {
+    "title": "Podcast feed practical",
+    "instructions": "Complete the podcasts package without changing public names or evaluator assets. Episode is an immutable value object with fields show, title, and duration_minutes. __repr__ must be of the exact form Episode(show=..., title=..., duration_minutes=...) using repr() for the string fields, such that eval(repr(episode)) reconstructs an equal Episode. __eq__ and __hash__ must both be based on all three fields, and equal Episodes must have equal hashes. __bool__ is False exactly when duration_minutes == 0 and True otherwise. Feed wraps an ordered sequence of Episodes: __len__ returns the count, __iter__ yields episodes in their original order and must support being iterated more than once, __contains__ tests membership by Episode equality (not identity), and __call__(show) returns a new Feed containing only the episodes whose show field exactly equals the argument, preserving order, without mutating the original Feed. Private checks and constraints run once on submission.",
+    "starter": "assessment/starter",
+    "entry_file": "podcasts/episode.py",
+    "test_command": ["python3", "{assessment}/assessment/private_checks.py", "{workspace}"],
+    "constraints": [
+      {
+        "id": "syntax",
+        "command": ["python3", "-m", "compileall", "-q", "{workspace}"]
+      },
+      {
+        "id": "format-episode",
+        "command": ["black", "--check", "--quiet", "{workspace}/podcasts/episode.py"]
+      },
+      {
+        "id": "format-feed",
+        "command": ["black", "--check", "--quiet", "{workspace}/podcasts/feed.py"]
+      }
+    ],
+    "rubric": [
+      {
+        "id": "protocol-correctness",
+        "description": "repr, equality, hash, truth, containment, iteration, and call semantics are all correct and mutually consistent",
+        "max_score": 4
+      },
+      {
+        "id": "clarity",
+        "description": "Names and control flow are clear without needless complexity",
+        "max_score": 4
+      },
+      {
+        "id": "dispatch-defense",
+        "description": "Learner can explain, for a concrete expression, exactly which dunder method Python calls and why, including the type-vs-instance lookup rule",
+        "max_score": 4
+      }
+    ],
+    "rubric_passing_score": 0.75
+  }
+}

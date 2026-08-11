@@ -46,7 +46,12 @@ both `eglot-ensure' (pylsp) and `M-x run-python'."
 ;; `exec-path' *before* eglot goes looking for `pylsp'/`python3', or it
 ;; launches against system Python and never picks up the project's own
 ;; installed packages.
-(add-hook 'python-mode-hook #'my/python-activate-project-venv -90)
+;;
+;; `python-ts-mode-hook', not `python-mode-hook': init-treesit.el remaps
+;; `python-mode' to `python-ts-mode' (a separate major mode, not derived
+;; from `python-mode'), so `python-mode-hook' never fires once that
+;; remap is active.
+(add-hook 'python-ts-mode-hook #'my/python-activate-project-venv -90)
 
 (defun my/python-format-buffer ()
   "Format the buffer in place with `black' via stdin/stdout, applied
@@ -63,7 +68,7 @@ and undo history far better than `erase-buffer'+`insert' or
             (message "black: formatting failed, buffer left unchanged"))
         (kill-buffer out)))))
 
-(add-hook 'python-mode-hook
+(add-hook 'python-ts-mode-hook
           (lambda () (add-hook 'after-save-hook #'my/python-format-buffer nil t)))
 
 (provide 'init-python)

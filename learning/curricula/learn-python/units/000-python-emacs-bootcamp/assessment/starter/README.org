@@ -1,0 +1,27 @@
+#+title: Class report practical
+
+Complete =report.py= according to the examination instructions. This is a
+single file — no packages, no extra folders.
+
+A student passes with a score of 60 or above. Given:
+
+#+begin_example
+names  = ["Ava", "Ben", "Cy"]
+scores = [92, 55, 88]
+#+end_example
+
+=summarize_class(names, scores)= must return exactly:
+
+#+begin_example
+Class Report
+Average: 78.3
+Passing: 2/3
+  Ava: 92 (PASS)
+  Ben: 55 (FAIL)
+  Cy: 88 (PASS)
+#+end_example
+
+The average is rounded to 1 decimal place. "Passing: 2/3" means 2 out of 3
+students scored 60 or above. Each student line starts with two spaces, in
+the same order as the input lists, joined by newlines. If names and scores
+are not the same length, =summarize_class= must raise =ValueError=.

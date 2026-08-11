@@ -1,0 +1,200 @@
+{
+  "passing_score": 0.85,
+  "questions": [
+    {
+      "id": "normal-vs-insert",
+      "type": "multiple-choice",
+      "prompt": "In Evil (this editor's keyboard style), what is the difference between NORMAL state and INSERT state?",
+      "choices": [
+        "In NORMAL state, keys are commands; in INSERT state, keys type text like an ordinary text editor",
+        "NORMAL state is for viewing files only; INSERT state is for everything else",
+        "There is no real difference; they are two names for the same thing",
+        "INSERT state is where you run tests; NORMAL state is where you write code"
+      ],
+      "answer": "In NORMAL state, keys are commands; in INSERT state, keys type text like an ordinary text editor"
+    },
+    {
+      "id": "escape-key",
+      "type": "multiple-choice",
+      "prompt": "What does pressing ESC do?",
+      "choices": [
+        "Returns you to NORMAL state from wherever you were",
+        "Deletes the current line",
+        "Saves the file",
+        "Closes Emacs immediately"
+      ],
+      "answer": "Returns you to NORMAL state from wherever you were"
+    },
+    {
+      "id": "enter-insert-state",
+      "type": "multiple-choice",
+      "prompt": "Which key, pressed in NORMAL state, puts you into INSERT state so you can start typing?",
+      "choices": ["i", "ESC", "C-c C-t", "SPC"],
+      "answer": "i"
+    },
+    {
+      "id": "run-tests-key",
+      "type": "exact",
+      "prompt": "In a coding exercise's source file, which key combination runs that exercise's tests? Answer in the form C-c C-x, using the actual letter.",
+      "answer": "C-c C-t"
+    },
+    {
+      "id": "submit-key",
+      "type": "exact",
+      "prompt": "Which key combination runs the tests AND records a formal submission for grading? Answer in the form C-c C-x, using the actual letter.",
+      "answer": "C-c C-s"
+    },
+    {
+      "id": "print-purpose",
+      "type": "multiple-choice",
+      "prompt": "What does print(\"hello\") do?",
+      "choices": [
+        "Displays the text hello as output",
+        "Saves the text hello to a file named hello",
+        "Defines a new variable named hello",
+        "Deletes the word hello from the file"
+      ],
+      "answer": "Displays the text hello as output"
+    },
+    {
+      "id": "f-string-basic",
+      "type": "multiple-choice",
+      "prompt": "If name = \"Ava\", what does f\"Hi, {name}!\" evaluate to?",
+      "choices": ["\"Hi, Ava!\"", "\"Hi, {name}!\"", "\"Hi, name!\"", "It raises an error"],
+      "answer": "\"Hi, Ava!\""
+    },
+    {
+      "id": "variable-assignment",
+      "type": "multiple-choice",
+      "prompt": "After age = 30, what is age?",
+      "choices": [
+        "A variable name that now refers to the number 30",
+        "A fixed constant that can never change",
+        "A function that returns 30",
+        "A syntax error, since age is not in quotes"
+      ],
+      "answer": "A variable name that now refers to the number 30"
+    },
+    {
+      "id": "if-elif-else-order",
+      "type": "multiple-choice",
+      "prompt": "Given if x < 10: ... elif x < 20: ... else: ..., and x is 15, which branch runs?",
+      "choices": [
+        "The elif branch, because x is not less than 10 but is less than 20",
+        "The if branch, because it is checked first regardless of the value",
+        "The else branch, because 15 is not a round number",
+        "All three branches run in order"
+      ],
+      "answer": "The elif branch, because x is not less than 10 but is less than 20"
+    },
+    {
+      "id": "for-loop-over-list",
+      "type": "multiple-choice",
+      "prompt": "What does for item in [10, 20, 30]: total += item do, assuming total starts at 0?",
+      "choices": [
+        "Adds each number in the list to total, one at a time, ending with total equal to 60",
+        "Multiplies total by each number in the list",
+        "Runs the loop body exactly once, using only the first item",
+        "Raises an error because total was not defined inside the loop"
+      ],
+      "answer": "Adds each number in the list to total, one at a time, ending with total equal to 60"
+    },
+    {
+      "id": "empty-list-truthiness",
+      "type": "multiple-choice",
+      "prompt": "Why does average_score([]) need a special case, instead of just always doing total / len(scores)?",
+      "choices": [
+        "Because len([]) is 0, and dividing by 0 raises an error",
+        "Because empty lists are not allowed as function arguments in Python",
+        "Because total would be undefined for an empty list",
+        "There is no special case needed; total / len(scores) always works fine"
+      ],
+      "answer": "Because len([]) is 0, and dividing by 0 raises an error"
+    },
+    {
+      "id": "function-def-and-return",
+      "type": "multiple-choice",
+      "prompt": "In def add(a, b): return a + b, what does return do?",
+      "choices": [
+        "Sends the value a + b back to whoever called the function",
+        "Prints a + b to the screen",
+        "Stops the whole program",
+        "Saves a + b into a variable named return"
+      ],
+      "answer": "Sends the value a + b back to whoever called the function"
+    },
+    {
+      "id": "function-calling-function",
+      "type": "multiple-choice",
+      "prompt": "If total_price loops over a list and calls ticket_price(age) inside the loop, what happens?",
+      "choices": [
+        "ticket_price runs once for each age in the list, and each result can be added to a running total",
+        "ticket_price can only be called once per program, so this would raise an error",
+        "ticket_price must be defined inside total_price, or it will not be found",
+        "Calling one function from inside another is not allowed in Python"
+      ],
+      "answer": "ticket_price runs once for each age in the list, and each result can be added to a running total"
+    },
+    {
+      "id": "reading-a-test-failure",
+      "type": "multiple-choice",
+      "prompt": "A test named test_exactly_at_threshold_counts fails with \"AssertionError: 1 != 2\". What is the most useful next step?",
+      "choices": [
+        "Read the test's code to see what input and expected result it uses, then compare that to what your function actually does with that input",
+        "Delete the failing test so the suite passes",
+        "Immediately rewrite the whole function from scratch without looking at the test",
+        "Assume the test itself is wrong and ignore the failure"
+      ],
+      "answer": "Read the test's code to see what input and expected result it uses, then compare that to what your function actually does with that input"
+    },
+    {
+      "id": "off-by-one-comparison",
+      "type": "multiple-choice",
+      "prompt": "A function is supposed to count scores that are 60 or above, but it only counts scores strictly greater than 60. What is the bug?",
+      "choices": [
+        "It uses > where it should use >=",
+        "It uses a for loop where it should use a while loop",
+        "It uses a list where it should use a string",
+        "It returns the wrong variable name entirely"
+      ],
+      "answer": "It uses > where it should use >="
+    },
+    {
+      "id": "goto-definition-key",
+      "type": "multiple-choice",
+      "prompt": "Once the language server is running, which key (in NORMAL state, on a name in the code) jumps to that name's definition?",
+      "choices": ["gd", "SPC b i", "SPC p f", "C-c C-t"],
+      "answer": "gd"
+    }
+  ],
+  "practical": {
+    "title": "Class report practical",
+    "instructions": "Complete report.py without changing its public function names. classify(score) returns \"PASS\" for a score of 60 or above, otherwise \"FAIL\". class_average(scores) returns the average of scores rounded to 1 decimal place, or 0.0 for an empty list. summarize_class(names, scores) raises ValueError if names and scores are different lengths; otherwise it returns the full report described in README.org, built using classify and class_average. Private checks and constraints run once on submission.",
+    "starter": "assessment/starter",
+    "entry_file": "report.py",
+    "test_command": ["python3", "{assessment}/assessment/private_checks.py", "{workspace}"],
+    "constraints": [
+      {
+        "id": "syntax",
+        "command": ["python3", "-m", "compileall", "-q", "{workspace}"]
+      },
+      {
+        "id": "format-report",
+        "command": ["black", "--check", "--quiet", "{workspace}/report.py"]
+      }
+    ],
+    "rubric": [
+      {
+        "id": "correctness",
+        "description": "classify, class_average, and summarize_class all behave correctly, including the empty-list and mismatched-length cases",
+        "max_score": 3
+      },
+      {
+        "id": "clarity",
+        "description": "Names and control flow are clear and easy to follow for this level",
+        "max_score": 3
+      }
+    ],
+    "rubric_passing_score": 0.7
+  }
+}

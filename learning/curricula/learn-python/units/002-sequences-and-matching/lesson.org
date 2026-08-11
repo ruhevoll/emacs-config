@@ -1,0 +1,420 @@
+#+title: Unit 2 — Sequences, Unpacking, and Structural Matching
+#+learning_id: sequences-and-matching
+#+startup: overview
+
+* Objectives
+
+By the end of this unit, you will be able to:
+
+- Predict the result of a slicing expression, including negative indices,
+  non-unit strides, out-of-range bounds, and slice assignment that changes a
+  sequence's length.
+- Explain why repeating a mutable sub-sequence with =*= shares one object
+  across every position, and write code that avoids the trap.
+- Implement plain and starred (extended) multiple assignment to destructure
+  tuples and lists of varying shapes, including nested unpacking.
+- Transform raw text records into tuples using comprehensions and generator
+  expressions, and explain when a generator expression is preferable to a
+  list comprehension.
+- Diagnose and repair aliasing and augmented-assignment defects that silently
+  mutate a sequence a caller did not expect to change.
+- Implement =match= statements with sequence patterns and guards to dispatch
+  on the shape of a record.
+- Justify a choice among =list=, =tuple=, =collections.deque=, and
+  =array.array= for a stated access pattern.
+- Choose a sort key, and use sort stability deliberately, to produce a
+  specified ordering with a defined tie-break.
+
+* Lesson
+
+** 1. Sequence categories and mutability
+
+A *sequence* is an ordered collection accessed by integer position: =str=,
+=list=, =tuple=, and =range= are all sequences, and they all support indexing,
+slicing, =len=, iteration, and containment tests with a common vocabulary.
+What differs is mutability and intended use:
+
+- =list=: mutable, general-purpose, ordered collection of arbitrary objects.
+- =tuple=: immutable, most often used for a fixed-shape record — a value whose
+  fields will not be reassigned or reordered after creation.
+- =str=: immutable sequence of characters; a highly specialized sequence with
+  its own methods, not a substitute for a general tuple/list.
+- =range=: an immutable, lazily computed sequence of integers; it does not
+  store its members, so =range(10**9)= is cheap to create.
+
+Prefer a tuple, not a list, for a value you intend to treat as one unit — a
+coordinate pair, a parsed row, a return value with several parts. The
+immutability is not a restriction to work around; it is a promise to the
+reader that the value's shape and contents are settled.
+
+** 2. Indexing and slicing precisely
+
+Indexing selects one element; slicing selects a sub-sequence and always
+returns a new object of the same type, even at the boundaries:
+
+#+begin_src python
+letters = "abcdef"
+letters[1]        # "b"
+letters[-1]       # "f", the last element
+letters[10:20]    # "", never raises even though 10 is out of range
+letters[::-1]     # "fedcba", a full reversal
+letters[::2]      # "ace", every second element from the start
+#+end_src
+
+A slice is defined by =start:stop:step=. =stop= is always excluded. A negative
+=step= walks backward, so its default =start= and =stop= swap ends: omitting
+both on a negative step means "from the end to the beginning." Indexing with
+an out-of-range integer raises =IndexError=; slicing with out-of-range bounds
+never raises — it simply produces as much as exists, including nothing.
+
+On a *mutable* sequence, a slice on the left side of an assignment replaces
+that sub-sequence, and the replacement need not be the same length:
+
+#+begin_src python
+values = [1, 2, 3, 4]
+values[1:3] = [9]         # values is now [1, 9, 4]; the sequence shrank
+values[1:1] = [7, 8]      # values is now [1, 7, 8, 9, 4]; nothing was removed
+#+end_src
+
+Predict the resulting length before running a slice assignment. A slice
+assignment is a structural edit, not a value swap, and reasoning about it
+as "replace this span" prevents off-by-one surprises.
+
+** 3. Unpacking
+
+Multiple assignment destructures any iterable whose length matches the
+number of targets exactly:
+
+#+begin_src python
+row = ("T-19", "Ravi", 42)
+ticket_id, customer, priority = row
+#+end_src
+
+A length mismatch is a =ValueError=, not a silent truncation. A single
+starred target absorbs every element not claimed by the plain targets, and it
+is always bound to a *list*, regardless of whether the source was a list or a
+tuple:
+
+#+begin_src python
+first, *middle, last = [10, 20, 30, 40, 50]
+# first == 10, middle == [20, 30, 40], last == 50
+header, *body = "OPEN,T-1,Nadia,2".split(",")
+# header == "OPEN", body == ["T-1", "Nadia", "2"]
+#+end_src
+
+Unpacking nests: =(a, (b, c)), d = (("x", ("y", "z")), "w")= binds =a="x"=,
+=b="y"=, =c="z"=, =d="w"=. Use nested unpacking only when the nested shape is
+genuinely meaningful to the reader, not merely because it is possible.
+Unpacking also drives =for= loops over rows of matching shape
+(=for name, score in pairs:=) and is the ordinary way to accept a
+multi-value return from a function.
+
+** 4. Comprehensions and generator expressions
+
+A comprehension describes one transformation, one filter, or both, over an
+iterable, and *builds the entire result immediately*:
+
+#+begin_src python
+totals = [sum(scores) for _team, scores in rows]
+finishers = [row for row in rows if row[-1] != "WITHDRAWN"]
+#+end_src
+
+The clause order mirrors nested =for= loops written in the same order: the
+first =for= is outermost, so =[y for x in rows for y in x]= flattens =rows= by
+iterating its outer elements first, then each element's own elements.
+
+A *generator expression* — the same syntax with parentheses instead of
+brackets — produces values one at a time on demand instead of building a
+whole sequence up front. Prefer it when a caller only needs to iterate once,
+when the source could be very large or unbounded, or when only some of the
+values will ever be consumed (a caller doing early termination via
+=next()=, =any()=, or a =for= loop with =break= only pays for the values it
+actually asks for). A generator expression can be iterated exactly once;
+after it is exhausted, it yields nothing more and cannot be rewound. If code
+needs to iterate more than once, index into the result, or know its length up
+front, build a list or tuple instead.
+
+Reserve comprehensions for one clear step. A comprehension needing several
+nested conditions, multiple statements per element, or a running mutable
+accumulator is a sign that a named loop or helper function will be easier to
+read and to debug.
+
+** 5. Aliasing traps in repeated sequences
+
+Multiplying a sequence containing a mutable element does not copy that
+element — it repeats the *same reference*:
+
+#+begin_src python
+row = [0, 0, 0]
+grid = [row] * 3          # three names for the same list
+grid[0][0] = 9
+assert grid[1][0] == 9    # every "row" changed, because there was only one
+#+end_src
+
+The list-multiplication operator (=*=) never inspects or copies what is
+inside the sequence being repeated; it only repeats the outer references. The
+fix is to construct each element independently, most often with a
+comprehension:
+
+#+begin_src python
+grid = [[0, 0, 0] for _ in range(3)]   # three distinct lists
+#+end_src
+
+A related trap involves augmented assignment. =x += y= on a *list* calls the
+list's in-place extend behavior and mutates the object =x= refers to, so
+every other name aliasing that same list observes the change. Plain
+reassignment =x = x + y= instead builds a *new* list and rebinds only =x=,
+leaving aliases of the old list untouched:
+
+#+begin_src python
+a = [1, 2]
+b = a
+a += [3]
+assert b == [1, 2, 3]      # b sees the mutation: same list, in place
+
+c = [1, 2]
+d = c
+c = c + [3]
+assert d == [1, 2]         # d does not see it: c was rebound to a new list
+#+end_src
+
+Read every =+=​== and =*=​== on a list as "mutate in place, visible to every
+alias," never as shorthand for "reassign." The same hazard appears with
+mutable default parameter values, which are created once when =def= runs and
+then shared by every call that does not supply its own argument — the fix is
+a =None= default with an =if parameter is None:= allocation inside the
+function body.
+
+** 6. Sorting
+
+=sorted(iterable, key=..., reverse=...)= accepts any iterable and returns a
+new list; it never modifies its argument. =list.sort(key=..., reverse=...)=
+works only on a list, sorts it in place, and returns =None= — a common
+mistake is writing =items = items.sort()=, which discards the list.
+
+Python's sort is *stable*: elements that compare equal under the given key
+keep their original relative order. Stability lets you produce a correct
+multi-key ordering by sorting on the least significant key first and the most
+significant key last — or, more directly, by returning a tuple from a single
+=key= function, most significant field first:
+
+#+begin_src python
+sorted(entries, key=lambda entry: (entry.priority, entry.name))
+#+end_src
+
+Choose the key deliberately. Sorting tuples without a key compares them
+field-by-field in whatever order they happen to be defined, which is rarely
+the ordering you actually want once a record has more than one meaningful
+field.
+
+** 7. Choosing a sequence type
+
+- =list=: the default. Amortized O(1) append/pop at the *end*; O(n) insert or
+  pop anywhere else, because later elements must shift.
+- =tuple=: immutable, therefore hashable when every element is hashable — the
+  only one of these types usable as a dictionary key or set member. Also
+  documents intent: "this is a finished record," not "this may still grow."
+- =collections.deque=: a double-ended queue with O(1) append and pop at
+  *both* ends. Choose it for a queue, a sliding window, or any "most recent N
+  items" structure; indexing into the middle is O(n), so it is a poor choice
+  when you need frequent random access.
+  =deque(maxlen=n)= automatically discards from the opposite end once full,
+  which is exactly a bounded recent-history buffer.
+- =array.array('d', values)=: stores numbers of one declared type packed
+  contiguously instead of as individually boxed Python objects. Use it for
+  large homogeneous numeric data where memory density matters; it supports
+  most of the sequence operations a list does, but every element must match
+  the declared type code.
+- =memoryview=: a zero-copy view over an existing buffer of bytes, useful for
+  slicing large binary data without copying it. Unit 4 covers it and
+  =array.array= in more depth alongside text/binary boundaries; here, know
+  that they exist and roughly why you would reach for one.
+
+Pick the type that matches the operations you actually perform most often,
+not the type that happens to work.
+
+** 8. Structural pattern matching
+
+A =match= statement tests a subject against a sequence of patterns in order
+and executes the first branch whose pattern matches — and, unlike a chain of
+=if=/=elif= comparisons, a pattern can test shape and bind names to parts of
+that shape in the same step:
+
+#+begin_src python
+match command:
+    case ["move", dx, dy]:
+        apply_move(dx, dy)
+    case ["move", dx, dy, speed] if speed > 0:
+        apply_move(dx, dy, speed)
+    case ["stop"]:
+        halt()
+    case _:
+        raise ValueError(f"unrecognized command: {command!r}")
+#+end_src
+
+A *sequence pattern* like =["move", dx, dy]= matches any list or tuple of
+exactly three elements whose first element equals the literal string
+=="move"=, and binds =dx= and =dy= to the remaining two. It matches lists and
+tuples alike, but never a bare string, even though a string is technically a
+sequence of characters — this is a deliberate special case that keeps a
+sequence pattern from silently matching each character of a string. A
+starred sub-pattern (=[first, *rest]=) works exactly like starred unpacking. A
+*guard* (the trailing =if condition=) is an ordinary Python expression
+evaluated only after the pattern itself matches; if the guard is false, the
+whole case is rejected and matching continues with the *next* case — it does
+not fall back within the same case. Case order therefore matters: put more
+specific patterns before more general ones, and end with a wildcard =_= (or an
+explicit "unrecognized shape" case) so every input has a defined outcome.
+
+* Worked Examples
+
+** Example 1 — Predicting a slice before running it
+
+Given =series = [10, 20, 30, 40, 50]=, predict =series[1:-1]=,
+=series[::-1]=, and =series[-2:]= before checking. Write down the exact
+indices each slice includes, using =stop= as exclusive and remembering that a
+negative index counts from the end without changing how =stop= is excluded.
+Only after committing to a prediction should you evaluate the expression;
+this discipline transfers directly to reading unfamiliar slicing code during
+debugging.
+
+** Example 2 — Extended unpacking on a heterogeneous row
+
+#+begin_src python
+fields = "2026-08-10,checkpoint,17.5,22.0,9.75".split(",")
+timestamp, kind, *measurements = fields
+#+end_src
+
+=measurements= is a list of the trailing strings regardless of how many there
+are. Contrast this with a fixed-arity unpack (=a, b, c = fields=), which would
+raise =ValueError= the moment the row has a different number of fields —
+useful precisely because it fails loudly on a shape you did not anticipate,
+rather than silently reading the wrong field.
+
+** Example 3 — Repairing an aliasing bug
+
+#+begin_src python
+def blank_board(size):
+    return [[None] * size] * size          # bug: one shared row
+#+end_src
+
+Placing a mark at =(0, 0)= appears at =(1, 0)= and =(2, 0)= too. Inspecting
+=id(board[0])= and =id(board[1])= shows the same address — direct evidence
+that "three rows" is actually one row referenced three times. The fix
+constructs each row independently:
+
+#+begin_src python
+def blank_board(size):
+    return [[None] * size for _ in range(size)]
+#+end_src
+
+Confirm the fix the same way you found the bug: check that =id(board[0]) !=
+id(board[1])= after the change, not only that the visible symptom went away.
+
+** Example 4 — Dispatching heterogeneous event shapes
+
+#+begin_src python
+def describe(event):
+    match event:
+        case ("resize", width, height) if width > 0 and height > 0:
+            return f"resize to {width}x{height}"
+        case ("resize", _width, _height):
+            return "ignored non-positive resize"
+        case ("rename", new_name):
+            return f"rename to {new_name}"
+        case _:
+            return "unknown event"
+#+end_src
+
+Two patterns share the same leading literal (=="resize"==) and the same
+arity; the guard on the first is what separates "a resize worth acting on"
+from "a resize to reject," and case order — the guarded case before the
+unguarded one — is what makes that separation actually take effect. Reversing
+the two cases would make the guarded case unreachable.
+
+* Guided Practice
+
+Perform these drills in the first required exercise project.
+
+1. Before running any test, predict the output of at least five slicing
+   expressions drawn from the code you are completing, including one with a
+   negative step. Only then run them (=SPC o t= or an inferior Python
+   process) and compare.
+2. Deliberately unpack a row into the wrong number of targets and read the
+   resulting =ValueError= message; then correct it.
+3. Convert one hand-written accumulation loop into a comprehension, and
+   convert one comprehension whose body has grown a nested condition back
+   into a named loop — argue briefly which version was easier to read.
+4. Find a place where a generator expression would be more appropriate than
+   a list comprehension because the result is only iterated once, and make
+   the change.
+5. Reproduce the =[[x] * n] * n= aliasing symptom in a scratch snippet,
+   inspect it with =id()=, and only then apply the fix — do not skip
+   straight to knowing the answer from the lesson.
+6. Write one =match= statement with at least three cases and one guard, and
+   trace by hand which case a specific input will hit before running it.
+7. Use =M-.= and =M-,= to jump between a call to a sorting helper and its
+   definition, and use =SPC l r= to rename a sort-key function across the
+   project.
+8. Run the tests, jump from a failure in the compilation buffer to its
+   =file:line=, and state the expected versus actual behavior in one
+   sentence before editing.
+
+* Independent Practice
+
+Two exercises are required:
+
+1. *Scoreboard build*: implement parsing, ranking, and reporting for a
+   trivia-night scorecard using extended unpacking, a =match= statement over
+   heterogeneous row shapes, and comprehensions.
+2. *Seatmap debugging lab*: diagnose and repair real aliasing, slicing, and
+   sort-key defects spread across a small seating and sales package. Record
+   one debugger-assisted investigation in =DEBUGGING.org=.
+
+Open them with =C-c C-e=. A passing recorded submission is required for each.
+Passing the visible tests is necessary but not sufficient preparation for the
+examination; also review boundary shapes, ties, empty input, and what happens
+when a sequence is aliased rather than copied.
+
+* Examination Preparation
+
+Without looking back, be able to:
+
+- Predict the exact result of a slice, including negative indices, a
+  negative step, an out-of-range bound, and a length-changing slice
+  assignment.
+- Explain, with a concrete example, why =[x] * n= for a mutable =x= is
+  dangerous and how a comprehension avoids it.
+- Distinguish =x += y= (in-place, visible to aliases) from =x = x + y=
+  (rebinding, not visible to aliases) on a list.
+- Unpack a row with a starred target and state the type of the starred
+  binding.
+- Explain when a generator expression is preferable to a list comprehension,
+  and what happens if you try to iterate an exhausted one.
+- Write a =match= statement with sequence patterns and at least one guard,
+  and explain why case order can change which branch runs.
+- Justify choosing =list=, =tuple=, =deque=, or =array.array= for a stated
+  access pattern, in writing.
+- Choose a sort key, using stability deliberately, to produce a specified
+  multi-field ordering with a stated tie-break.
+
+The practical examination begins from a fresh project. Private checks run
+once when you submit. You cannot use test feedback as hints during the exam.
+After machine checks pass, an identified reviewer must apply the stored
+rubric, which in this unit includes a written defense of your sequence-type
+choices.
+
+* Review
+
+After passing Unit 2, revisit these skills in normal work:
+
+- Next session: predict three slicing expressions cold, then verify.
+- One week: rebuild the aliasing-trap repair from Example 3 in an empty
+  buffer without consulting this lesson.
+- One month: add a new =match= case with a guard to an unfamiliar dispatch
+  function and explain why you placed it where you did.
+
+Unit 0's mutable-default-argument caution and Unit 2's aliasing lesson are the
+same underlying idea approached from two directions; if either still feels
+like a special case rather than a consequence of "names refer to objects,"
+revisit both together.

@@ -1,0 +1,410 @@
+#+title: Unit 1 — The Python Object and Data Model
+#+learning_id: python-object-model
+#+startup: overview
+
+* Objectives
+
+By the end of this unit, you will be able to:
+
+- Explain the difference between object identity, type, and value, and choose
+  =is= or === correctly in a given situation.
+- Predict, for a concrete expression such as =len(x)= or =x + y=, exactly which
+  special method Python calls and on which operand.
+- Derive why special-method lookup happens on an object's type rather than on
+  the instance, and state one consequence of that rule.
+- Implement =__repr__=, =__eq__=, =__hash__=, and =__bool__= for a small value
+  object so that equality, hashing, and truthiness are mutually consistent.
+- Implement =__len__=, =__iter__=, and =__contains__= for a small
+  collection-like object and explain the fallback relationships among them.
+- Debug a class whose dunder methods are individually plausible but jointly
+  inconsistent, and explain the specific contract each one violated.
+- Distinguish the =NotImplemented= singleton from the =NotImplementedError=
+  exception and state when Python code should use each.
+
+This unit assumes Unit 0's fluency with the editor, tests, and debugger. It
+does not require or introduce operator overloading for arithmetic types —
+Unit 16 studies numeric protocols in depth. Here the goal is the general
+shape of the data model: syntax and built-ins are thin wrappers around
+special-method calls, and a well-behaved object keeps those methods
+consistent with each other.
+
+* Lesson
+
+** 1. Objects, types, and identity
+
+Every value in Python is an object: it has an identity, a type, and a value.
+=id(x)= returns an integer that identifies an object for its lifetime;
+=type(x)= returns the object's class. Two different names can refer to the
+*same* object, or to two *different* objects that happen to compare equal.
+
+#+begin_src python
+a = [1, 2, 3]
+b = a
+c = [1, 2, 3]
+assert a is b        # same object
+assert a is not c    # different objects
+assert a == c        # equal value
+#+end_src
+
+=is= asks "are these the same object," which =id(a) == id(b)= would also
+answer, but more expensively and less readably. === asks "do these objects
+consider themselves equal," which is a question the *type* answers, not
+Python itself. Use =is= for identity, sentinel checks (=x is None=), and
+singleton comparisons. Use === for everything else. Confusing the two is a
+common source of bugs that only surface when two equal-but-distinct objects
+are compared: code that happens to work with cached small integers or
+interned strings can fail once the same logic runs on larger or
+dynamically-built values.
+
+** 2. Special-method lookup happens on the type
+
+When you write =len(x)=, Python does not look for a =__len__= attribute on
+=x= the way ordinary attribute access would. For the implicit invocations
+behind syntax and built-ins, Python looks up the special method on
+=type(x)=, not on =x= itself, and calls it as an unbound function with =x= as
+the first argument:
+
+#+begin_src python
+len(x)          # roughly: type(x).__len__(x)
+x + y           # roughly: type(x).__add__(x, y)
+for i in x: ... # roughly: type(x).__iter__(x)
+#+end_src
+
+One consequence: assigning a function directly to an instance's =__len__=
+attribute does *not* make =len()= work on that instance, even though ordinary
+attribute lookup would find it.
+
+#+begin_src python
+class Empty:
+    pass
+
+thing = Empty()
+thing.__len__ = lambda: 0
+len(thing)   # TypeError: object of type 'Empty' has no len()
+#+end_src
+
+=thing.__len__()= would call the lambda directly, because that is ordinary
+attribute access. =len(thing)= would not, because the implicit protocol path
+only consults the type. This is why every dunder method in this unit is
+defined on the *class*, never assigned per-instance.
+
+** 3. Representations: =__repr__= versus =__str__=
+
+=__repr__= should produce an unambiguous, developer-facing representation.
+When practical, make it look like the constructor call that could recreate
+the object — this is a strong convention, not a syntactic requirement, and it
+pays off directly when you read a value in a debugger or a failing assertion.
+=__str__= is for a reader-facing rendering; when a class does not define
+=__str__=, =str()= falls back to =__repr__=. Most small value objects in this
+unit only need =__repr__=.
+
+#+begin_src python
+class Point:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __repr__(self):
+        return f"Point(x={self.x!r}, y={self.y!r})"
+#+end_src
+
+Using =!r= inside the f-string nests each field's own =repr=, so a =Point=
+holding a string field still produces valid, unambiguous Python rather than
+an unquoted fragment. Never hand-write a fixed string that ignores an
+instance's actual field values — a =__repr__= that always prints the same
+thing regardless of state is worse than the default, because it actively
+misleads whoever reads it while debugging.
+
+** 4. Equality and hashing must agree
+
+The default =__eq__=, inherited from =object=, compares identity — two
+distinct instances are never equal unless you say otherwise. Defining
+=__eq__= to compare field values is what makes two separately-constructed
+objects with the same data equal:
+
+#+begin_src python
+class Point:
+    def __eq__(self, other):
+        if not isinstance(other, Point):
+            return NotImplemented
+        return (self.x, self.y) == (other.x, other.y)
+#+end_src
+
+Return the =NotImplemented= *singleton*, not =False=, when the other operand
+is a type you cannot compare against. This tells Python to try the other
+object's reflected method before giving up and calling the two unequal;
+returning =False= directly forecloses that possibility incorrectly. Do not
+confuse =NotImplemented= (a sentinel value returned by rich-comparison and
+numeric methods) with =NotImplementedError= (an exception you raise from a
+method that is genuinely unfinished). They are unrelated tools with similar
+names; using one where the other belongs is a real, easy-to-make mistake.
+
+Hashing has a strict contract: *objects that compare equal must have equal
+hashes*. Dictionaries and sets rely on this to find a key — they first
+narrow the search using the hash, then confirm with =__eq__=. If two equal
+objects had different hashes, a dictionary could easily fail to find a key
+that is, by your own =__eq__=, already present.
+
+A related trap: **when a class defines =__eq__= but does not define
+=__hash__=, Python sets =__hash__= to =None= on that class**, making its
+instances unhashable, even though the parent class was hashable.
+
+#+begin_src python
+class Broken:
+    def __init__(self, value):
+        self.value = value
+
+    def __eq__(self, other):
+        return isinstance(other, Broken) and self.value == other.value
+
+{Broken(1)}   # TypeError: unhashable type: 'Broken'
+#+end_src
+
+If a value object is meant to be used in a set or as a dictionary key, define
+=__hash__= explicitly, built from the same fields =__eq__= uses, and only for
+fields that do not change after construction — hashing mutable state is a
+standing invitation for an object to "disappear" from a set after it
+mutates, because the set can no longer find the bucket it was stored under.
+
+** 5. Truth testing and the =__bool__=/=__len__= fallback
+
+=bool(x)= consults =__bool__= if the type defines it. If not, Python falls
+back to =__len__=: an object is false exactly when its length is =0=. If
+neither is defined, every instance is true. This fallback chain means you
+rarely need to define =__bool__= for a plain container — a correct =__len__=
+already gives you sensible truthiness — but a value object that is not a
+container (like a temperature reading or a track) has no =__len__= to fall
+back to, so if "emptiness" or "no meaningful value" is part of its domain,
+=__bool__= must say so explicitly.
+
+Do not let =__bool__= and =__len__= disagree. An object whose =__len__=
+returns =0= but whose =__bool__= always returns =True= violates a
+reader's reasonable expectation that =if container:= means "non-empty," and
+this exact inconsistency is one of the defects you will diagnose in this
+unit's debugging lab.
+
+** 6. Iteration: iterables, iterators, and =__contains__=
+
+An *iterable* is anything with an =__iter__= method returning an *iterator*.
+An *iterator* is anything with a =__next__= method that returns the next
+item or raises =StopIteration= when exhausted (an iterator is also expected
+to have an =__iter__= that returns itself, which is how iterators can be
+used anywhere an iterable is expected). A =for= loop is sugar for calling
+=iter()= once to obtain an iterator, then calling =next()= repeatedly until
+=StopIteration=:
+
+#+begin_src python
+iterator = iter(sequence)
+while True:
+    try:
+        item = next(iterator)
+    except StopIteration:
+        break
+    ...  # loop body
+#+end_src
+
+A collection's =__iter__= should normally return a *fresh* iterator object
+each time it is called, so the same collection instance can be iterated
+independently, possibly concurrently, more than once. A common and
+easy-to-miss bug is an =__iter__= that hands out one iterator built once (for
+example, in =__init__=) and reused on every call: the first =for= loop
+exhausts it, and every subsequent loop over the same instance silently
+produces zero items, with no exception to flag the mistake.
+
+If a class defines =__iter__= but not =__contains__=, the =in= operator
+falls back to iterating the object and comparing each item with === until
+one matches or the iteration ends. Defining =__contains__= explicitly lets
+you use a faster or more precise check, but it must still be built on value
+equality unless the domain genuinely calls for identity — using =is=
+inside a =__contains__= silently breaks the fallback behavior a reader would
+expect from =in=, because two equal-but-distinct objects would then test as
+"not contained."
+
+** 7. Callable objects
+
+Defining =__call__= on a class makes its instances usable with function-call
+syntax: =obj(...)= becomes =type(obj).__call__(obj, ...)=. This is useful
+when an object needs to behave like a function but also carry state or
+configuration that a plain function's parameters would not naturally hold —
+for example, a filter or transformation configured once at construction time
+and then applied repeatedly. A callable object is not a shortcut around
+writing a real function; reach for it specifically when "configured
+behavior with retained state" is the actual shape of the problem.
+
+** 8. Reading a class for protocol conformance
+
+Given an unfamiliar class, ask, in order:
+
+1. What does construction guarantee — which attributes always exist, and in
+   what state?
+2. Which dunder methods does it define, and what contract does each one
+   promise (not just what it happens to return on one example)?
+3. Do the *defined* methods agree with each other — does =__bool__= agree
+   with =__len__=, does =__hash__= agree with =__eq__=, does =__contains__=
+   agree with =__iter__=?
+4. What does the *default*, inherited behavior look like for any protocol the
+   class leaves undefined, and is that default actually what a caller would
+   expect?
+
+Diagnosing a dunder-method defect is rarely about spotting a syntax error —
+the code usually runs without raising anything. The defect is a violated
+contract: a value that silently disappears from a set, a container that
+iterates once and then appears permanently empty, or two records that read
+as identical but do not compare equal.
+
+* Worked Examples
+
+** Example 1 — Predicting dispatch
+
+#+begin_src python
+class Loud:
+    def __repr__(self):
+        return "LOUD"
+
+print(Loud())
+#+end_src
+
+=print= calls =str()= on its argument. =Loud= defines no =__str__=, so
+=str()= falls back to =__repr__=, and =LOUD= is printed. Changing the
+question to "what does =f"{Loud()}"= print" has the same answer, because
+f-string interpolation also calls =__format__=, which by default in turn
+calls =__str__=, continuing the same fallback chain.
+
+** Example 2 — The instance-attribute trap
+
+#+begin_src python
+class Box:
+    def __init__(self, items):
+        self.items = items
+        self.__len__ = lambda: len(self.items)  # does NOT make len(box) work
+
+box = Box([1, 2, 3])
+box.__len__()   # 3 — ordinary attribute access, calls the lambda
+len(box)        # TypeError — len() looks up __len__ on type(box), not on box
+#+end_src
+
+The correct fix defines =__len__= as an ordinary method on the class body,
+not as an instance attribute assigned in =__init__=.
+
+** Example 3 — Equal values, unequal hashes (a defect to recognize)
+
+#+begin_src python
+class Bad:
+    def __init__(self, n):
+        self.n = n
+
+    def __eq__(self, other):
+        return isinstance(other, Bad) and self.n == other.n
+
+    def __hash__(self):
+        return id(self)   # WRONG: unrelated to the fields __eq__ compares
+#+end_src
+
+=Bad(1) == Bad(1)= is =True=, but their hashes are almost certainly
+different, since =id= is unrelated to =n=. Put both in a set and the set will
+treat them as two distinct elements, contradicting their own =__eq__=. The
+fix ties =__hash__= to exactly the same fields =__eq__= uses:
+=return hash(self.n)=.
+
+** Example 4 — An iterator that only works once
+
+#+begin_src python
+class Once:
+    def __init__(self, values):
+        self._iterator = iter(values)
+
+    def __iter__(self):
+        return self._iterator   # WRONG: hands out the same, possibly-consumed iterator
+
+data = Once([1, 2, 3])
+print(list(data))   # [1, 2, 3]
+print(list(data))   # [] — the same iterator was already exhausted
+#+end_src
+
+=__iter__= should return =iter(values)= freshly on every call (or, for a
+mutable collection, =iter(self._values)= over the current backing storage),
+not a single iterator object created once and shared across every future
+call.
+
+* Guided Practice
+
+Perform these drills using the first required exercise project once you have
+it open.
+
+1. Before writing any code, read every test file first and state, in your own
+   words, what each test asserts about the class under test.
+2. For each dunder method you are about to implement, write one sentence
+   describing its contract before writing its body.
+3. Use =SPC b i= to jump among the methods of a class without scrolling.
+4. After making a test pass, use =M-.= from a call site to confirm you edited
+   the definition you intended, and =M-,= to return.
+5. Use =C-c C-t= after every meaningful change rather than after finishing an
+   entire file; a failure immediately after a small edit is far cheaper to
+   diagnose than one discovered after ten changes.
+6. When a test failure is not obvious, set a breakpoint with =SPC l B= at the
+   first line of the suspect method, run the failing test under Dape, and
+   inspect =self= before deciding what is wrong.
+7. Use =SPC l r= to rename a poorly-named helper once its purpose is clear,
+   and confirm the rename did not change any test's outcome.
+
+* Independent Practice
+
+Two exercises are required:
+
+1. *Mixtape value objects*: implement an immutable =Track= value object and a
+   =Playlist= collection-like object from a stub, choosing your own correct
+   =__repr__=, =__eq__=, =__hash__=, =__bool__=, =__len__=, =__iter__=, and
+   =__contains__= bodies.
+2. *Helpdesk debugging lab*: diagnose several real, independent dunder-method
+   defects planted across a small ticket-tracking package — an equality
+   check that ignores a field, a class that lost its hash, a containment
+   check built on identity instead of equality, a =__bool__= that
+   contradicts =__len__=, and an iterator that only works once. Record one
+   debugger-assisted investigation in =DEBUGGING.org=.
+
+Open them with =C-c C-e=. A passing recorded submission is required for each.
+Passing the visible tests is necessary but not sufficient: also check what
+happens when two distinct objects hold equal data, when a collection is
+empty, and when the same object is iterated more than once.
+
+* Examination Preparation
+
+Without looking back, be able to:
+
+- State, for a given expression using syntax or a built-in, exactly which
+  special method Python calls and on which operand's type.
+- Explain why assigning a dunder method directly to an instance does not
+  change what built-ins and operators do with that instance.
+- Explain the =__bool__=/=__len__= fallback and state what happens when
+  neither is defined.
+- Explain why =__eq__= without a matching =__hash__= makes a class
+  unhashable, and how the two must relate when both are defined.
+- Distinguish =NotImplemented= from =NotImplementedError= and state a
+  situation where using the wrong one would be a bug.
+- Explain the relationship between iterable and iterator, and describe a
+  concrete symptom of an =__iter__= that reuses a single iterator.
+- Explain the =__contains__=/=__iter__= fallback and when it is appropriate
+  to override it.
+
+The practical examination begins from a fresh project. Private checks run
+once when you submit. You cannot use test feedback as hints during the exam.
+After machine checks pass, an identified reviewer must apply the stored
+rubric; if you are reviewing your own work because no independent reviewer is
+available, say so honestly when prompted — the engine records this
+distinction rather than treating self-review as equivalent evidence.
+
+* Review
+
+After passing Unit 1, revisit these skills in normal work:
+
+- Next session: without looking anything up, write correct =__repr__=,
+  =__eq__=, and =__hash__= for a two-field class from an empty file.
+- One week: given an unfamiliar class, list every dunder method it defines
+  and state, for each, whether it agrees with the others.
+- One month: find a real container-like class (in this configuration's Lisp,
+  or in any Python project you have access to) and identify which of its
+  behaviors come from an explicit method versus a default fallback.
+
+Keep a short list of expressions whose exact dispatch you are still unsure
+about, and check your prediction against actual behavior in a scratch buffer
+or REPL rather than guessing and moving on.

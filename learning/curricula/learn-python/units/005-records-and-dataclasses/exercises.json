@@ -1,0 +1,26 @@
+{
+  "exercises": [
+    {
+      "id": "checkpoint-records",
+      "title": "Checkpoint records and representations",
+      "instructions": "Complete the checkpoint package. Preserve the public class and function names and do not edit tests to make them pass. Checkpoint.__post_init__ must raise ValueError when distance_km is negative or when elevation_m is negative; zero is valid for both. CheckpointSummary is a NamedTuple of (name, distance_km). summarize builds a CheckpointSummary from a Checkpoint's name and distance_km fields. Checkpoint must remain frozen, slotted, hashable, and equal by value for identical fields including tags.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/checkpoint-records",
+      "entry_file": "checkpoint/models.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "expense-claims-debugging",
+      "title": "Expense claims dataclass debugging lab",
+      "instructions": "Repair the expenses package without changing its public API or weakening tests. Claim.__post_init__ must raise ValueError for a non-positive amount and accept any positive amount without raising. Claim.approved_copy must return a new Claim with approved=True, using dataclasses.replace or an equivalent construction, without mutating or attempting to mutate the frozen original. ExpenseCategory must compare and deduplicate by value (name and budget), not by identity; dedupe_categories stores categories in a set, so ExpenseCategory must also remain genuinely hashable by value once fixed, not merely comparable by value (removing eq=False alone leaves it unhashable; choose an eq/frozen configuration that yields correct value-based equality and hashing together, per this unit's lesson). ExpenseReport.claims must be an independent per-instance list (using field(default_factory=list)), not state shared across every ExpenseReport instance. Record one debugger-assisted causal investigation in DEBUGGING.org: symptom, hypothesis, breakpoint/observation, root cause, and correction.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/expense-claims-debugging",
+      "entry_file": "expenses/claims.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    }
+  ]
+}

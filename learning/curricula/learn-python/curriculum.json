@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "learn-python",
+  "title": "Advanced Python",
+  "version": "0.7.0",
+  "description": "A linear, rigorous course in fluent, idiomatic, modern Python and professional Python work inside Emacs.",
+  "assumed_background": "None. Unit 0 assumes no prior Python and no prior Emacs/Evil experience, and teaches both from a completely blank start, step by step. From Unit 1 onward the course assumes only what Unit 0 itself taught (variables, if/elif/else, for loops over lists, defining and calling functions, reading a basic test failure) plus the editor/testing workflow Unit 0 established.",
+  "development_status": "pilot",
+  "planned_unit_count": 27,
+  "units": [
+    {
+      "id": "python-emacs-bootcamp",
+      "title": "Python and Emacs Fluency Boot Camp",
+      "path": "units/000-python-emacs-bootcamp"
+    },
+    {
+      "id": "python-object-model",
+      "title": "The Python Object and Data Model",
+      "path": "units/001-python-object-model"
+    },
+    {
+      "id": "sequences-and-matching",
+      "title": "Sequences, Unpacking, and Structural Matching",
+      "path": "units/002-sequences-and-matching"
+    },
+    {
+      "id": "mappings-and-sets",
+      "title": "Mappings, Sets, Hashing, and Namespaces",
+      "path": "units/003-mappings-and-sets"
+    },
+    {
+      "id": "text-unicode-bytes",
+      "title": "Text, Unicode, Bytes, and Binary Boundaries",
+      "path": "units/004-text-unicode-bytes"
+    },
+    {
+      "id": "records-and-dataclasses",
+      "title": "Records, Data Classes, and Pattern-Friendly Models",
+      "path": "units/005-records-and-dataclasses"
+    },
+    {
+      "id": "identity-and-lifetime",
+      "title": "Identity, Mutability, Copying, and Object Lifetime",
+      "path": "units/006-identity-and-lifetime"
+    }
+  ]
+}

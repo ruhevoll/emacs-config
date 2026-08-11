@@ -1,0 +1,295 @@
+{
+  "passing_score": 0.85,
+  "questions": [
+    {
+      "id": "codepoint-definition",
+      "type": "multiple-choice",
+      "prompt": "What is a Unicode code point?",
+      "choices": [
+        "A number assigned to a character by the Unicode standard, independent of how it is encoded into bytes",
+        "A single byte in a UTF-8 encoded file",
+        "The number of bytes a character occupies on disk",
+        "A synonym for an ASCII character"
+      ],
+      "answer": "A number assigned to a character by the Unicode standard, independent of how it is encoded into bytes"
+    },
+    {
+      "id": "encode-returns-bytes",
+      "type": "multiple-choice",
+      "prompt": "What type does \"cafe\".encode(\"utf-8\") return?",
+      "choices": ["bytes", "str", "bytearray", "int"],
+      "answer": "bytes"
+    },
+    {
+      "id": "str-len-vs-byte-len",
+      "type": "multiple-choice",
+      "prompt": "Why can len(text) differ from len(text.encode(\"utf-8\"))?",
+      "choices": [
+        "UTF-8 uses a variable number of bytes per code point, so non-ASCII characters can take more than one byte",
+        "encode() always adds exactly one extra byte",
+        "len() undercounts strings longer than 255 characters",
+        "They can never differ for any string"
+      ],
+      "answer": "UTF-8 uses a variable number of bytes per code point, so non-ASCII characters can take more than one byte"
+    },
+    {
+      "id": "decode-strict-default",
+      "type": "multiple-choice",
+      "prompt": "By default, what does bytes.decode(\"utf-8\") do when given bytes that are not valid UTF-8?",
+      "choices": [
+        "Raises UnicodeDecodeError",
+        "Silently drops the bad bytes",
+        "Returns None",
+        "Replaces the bad bytes with '?' automatically"
+      ],
+      "answer": "Raises UnicodeDecodeError"
+    },
+    {
+      "id": "errors-replace",
+      "type": "multiple-choice",
+      "prompt": "What does errors=\"replace\" do when decoding bytes that are not valid for the given encoding?",
+      "choices": [
+        "Substitutes the Unicode replacement character (U+FFFD) for each bad byte instead of raising",
+        "Raises UnicodeDecodeError immediately",
+        "Silently drops the bad bytes with no trace",
+        "Re-encodes the bytes in a different codec automatically"
+      ],
+      "answer": "Substitutes the Unicode replacement character (U+FFFD) for each bad byte instead of raising"
+    },
+    {
+      "id": "errors-ignore",
+      "type": "multiple-choice",
+      "prompt": "What does errors=\"ignore\" do with bytes that cannot be decoded?",
+      "choices": [
+        "Silently drops them from the decoded result",
+        "Raises a warning but still raises UnicodeDecodeError",
+        "Replaces each one with U+FFFD",
+        "Stops decoding and returns an empty string"
+      ],
+      "answer": "Silently drops them from the decoded result"
+    },
+    {
+      "id": "errors-backslashreplace",
+      "type": "multiple-choice",
+      "prompt": "What does errors=\"backslashreplace\" produce for an undecodable byte?",
+      "choices": [
+        "A visible backslash-escaped representation, such as \\xff",
+        "The Unicode replacement character U+FFFD",
+        "Nothing; the byte is dropped",
+        "It raises UnicodeDecodeError just like strict"
+      ],
+      "answer": "A visible backslash-escaped representation, such as \\xff"
+    },
+    {
+      "id": "errors-choice-scenario",
+      "type": "multiple-choice",
+      "prompt": "You are decoding a byte string that you have already deliberately truncated to a fixed byte budget for a preview, and do not intend to use the truncated tail again. Which errors= strategy is most appropriate?",
+      "choices": [
+        "ignore, because the incomplete trailing bytes are outside the preview's contract and carry no information you need",
+        "strict, because any decode failure anywhere always indicates real data corruption",
+        "backslashreplace, because escape sequences are the most user-friendly output",
+        "There is no appropriate strategy; truncating encoded bytes is never acceptable"
+      ],
+      "answer": "ignore, because the incomplete trailing bytes are outside the preview's contract and carry no information you need"
+    },
+    {
+      "id": "nfc-purpose",
+      "type": "multiple-choice",
+      "prompt": "What does unicodedata.normalize(\"NFC\", text) do?",
+      "choices": [
+        "Combines base characters with combining marks into precomposed characters wherever a precomposed form exists",
+        "Removes all accents and diacritics from the text",
+        "Converts the text to lowercase",
+        "Converts the text from str to bytes"
+      ],
+      "answer": "Combines base characters with combining marks into precomposed characters wherever a precomposed form exists"
+    },
+    {
+      "id": "nfd-vs-nfc",
+      "type": "multiple-choice",
+      "prompt": "How does NFD normalization differ from NFC?",
+      "choices": [
+        "NFD decomposes precomposed characters into base-plus-combining-mark sequences, the opposite direction from NFC",
+        "NFD and NFC always produce identical output",
+        "NFD only works on ASCII text",
+        "NFD converts text to bytes; NFC keeps it as str"
+      ],
+      "answer": "NFD decomposes precomposed characters into base-plus-combining-mark sequences, the opposite direction from NFC"
+    },
+    {
+      "id": "combining-char-inequality",
+      "type": "multiple-choice",
+      "prompt": "Two strings render identically on screen but a == comparison between them returns False. What is the most likely explanation?",
+      "choices": [
+        "They use different but visually-equivalent Unicode representations, such as one precomposed and one using a combining mark",
+        "One of the strings must contain a syntax error",
+        "Python's == operator is broken for strings longer than a few characters",
+        "One string must be bytes and the other str"
+      ],
+      "answer": "They use different but visually-equivalent Unicode representations, such as one precomposed and one using a combining mark"
+    },
+    {
+      "id": "casefold-vs-lower",
+      "type": "multiple-choice",
+      "prompt": "How does str.casefold differ from str.lower?",
+      "choices": [
+        "casefold is a more aggressive transformation designed for caseless matching, and can change text lower does not (for example, expanding German 'ss-sharp' to 'ss')",
+        "They are exactly equivalent in every case",
+        "lower works on any string; casefold only works on ASCII text",
+        "casefold changes a str into bytes"
+      ],
+      "answer": "casefold is a more aggressive transformation designed for caseless matching, and can change text lower does not (for example, expanding German 'ss-sharp' to 'ss')"
+    },
+    {
+      "id": "bom-purpose",
+      "type": "multiple-choice",
+      "prompt": "What is a UTF-8 byte-order mark (BOM), and why does it matter when reading a file of unknown origin?",
+      "choices": [
+        "A marker some tools prepend to signal UTF-8 encoding; if not stripped, it decodes as a stray leading character that can break exact-text comparisons",
+        "A required prefix without which UTF-8 files cannot be decoded at all",
+        "A checksum that verifies the file was not corrupted",
+        "A marker that only appears in binary, never in text files"
+      ],
+      "answer": "A marker some tools prepend to signal UTF-8 encoding; if not stripped, it decodes as a stray leading character that can break exact-text comparisons"
+    },
+    {
+      "id": "utf-8-sig-codec",
+      "type": "multiple-choice",
+      "prompt": "What does decoding with the \"utf-8-sig\" codec do differently from plain \"utf-8\"?",
+      "choices": [
+        "It detects and strips a leading BOM if present, and works the same as plain utf-8 on files that have no BOM",
+        "It refuses to decode any file that lacks a BOM",
+        "It is a completely different, incompatible text encoding",
+        "It only works on binary data, never on text"
+      ],
+      "answer": "It detects and strips a leading BOM if present, and works the same as plain utf-8 on files that have no BOM"
+    },
+    {
+      "id": "explicit-encoding",
+      "type": "multiple-choice",
+      "prompt": "Why should open() for a text file always specify encoding= explicitly?",
+      "choices": [
+        "Without it, Python uses the running environment's locale-dependent default, so identical code can behave differently on different machines",
+        "Python cannot open files at all without an explicit encoding",
+        "It is required only for files larger than a few kilobytes",
+        "It has no real effect; it exists purely for documentation"
+      ],
+      "answer": "Without it, Python uses the running environment's locale-dependent default, so identical code can behave differently on different machines"
+    },
+    {
+      "id": "struct-unpack-basic",
+      "type": "multiple-choice",
+      "prompt": "What does struct.unpack(\">H\", data) return for a 2-byte data value?",
+      "choices": [
+        "A one-element tuple containing a single big-endian unsigned 16-bit integer",
+        "A plain integer, not wrapped in a tuple",
+        "A bytes object of the same length as data",
+        "A str decoded from the bytes"
+      ],
+      "answer": "A one-element tuple containing a single big-endian unsigned 16-bit integer"
+    },
+    {
+      "id": "bytes-vs-bytearray",
+      "type": "multiple-choice",
+      "prompt": "How does bytearray differ from bytes?",
+      "choices": [
+        "bytearray is mutable; bytes is immutable",
+        "bytearray can only hold ASCII data; bytes can hold any byte value",
+        "bytearray is a synonym for str",
+        "There is no functional difference between them"
+      ],
+      "answer": "bytearray is mutable; bytes is immutable"
+    },
+    {
+      "id": "byte-slice-risk",
+      "type": "multiple-choice",
+      "prompt": "Why is slicing a UTF-8-encoded bytes object at an arbitrary byte offset risky before decoding?",
+      "choices": [
+        "A multi-byte character's encoding can be split across the slice boundary, producing a truncated sequence that fails to decode as-is",
+        "Slicing bytes objects is not allowed in Python",
+        "It always produces exactly one fewer character than expected",
+        "It silently converts the bytes to str"
+      ],
+      "answer": "A multi-byte character's encoding can be split across the slice boundary, producing a truncated sequence that fails to decode as-is"
+    },
+    {
+      "id": "regex-bytes-str-mismatch",
+      "type": "multiple-choice",
+      "prompt": "Why does a pattern compiled with re.compile(r\"foo\") fail to match against b\"foo\"?",
+      "choices": [
+        "A pattern compiled from str can only match str subjects; matching bytes requires a pattern compiled from bytes, e.g. re.compile(rb\"foo\")",
+        "b\"foo\" is not valid input to any regular expression function",
+        "The pattern silently matches, but always returns None",
+        "re.compile can only be used on files, never on in-memory data"
+      ],
+      "answer": "A pattern compiled from str can only match str subjects; matching bytes requires a pattern compiled from bytes, e.g. re.compile(rb\"foo\")"
+    },
+    {
+      "id": "ascii-encode-failure",
+      "type": "multiple-choice",
+      "prompt": "What does \"cafe-acute\".encode(\"ascii\") do when the string contains a non-ASCII character such as an accented e?",
+      "choices": [
+        "Raises UnicodeEncodeError, because ASCII cannot represent that character",
+        "Silently drops the accent and encodes the rest",
+        "Raises UnicodeDecodeError",
+        "Returns a str instead of bytes"
+      ],
+      "answer": "Raises UnicodeEncodeError, because ASCII cannot represent that character"
+    },
+    {
+      "id": "text-binary-boundary",
+      "type": "multiple-choice",
+      "prompt": "What is the recommended discipline for where a program should decode and encode text?",
+      "choices": [
+        "Decode bytes to str as early as possible on input, and encode str to bytes as late as possible on output, keeping the interior of the program in str",
+        "Keep everything as bytes throughout the program and only decode for display",
+        "Decode and encode at every function call to be safe",
+        "It does not matter where decoding and encoding happen, as long as they happen somewhere"
+      ],
+      "answer": "Decode bytes to str as early as possible on input, and encode str to bytes as late as possible on output, keeping the interior of the program in str"
+    }
+  ],
+  "practical": {
+    "title": "Intake practical",
+    "instructions": "Complete the intake package without changing public names or evaluator assets. An import file is a 4-byte header (2-byte magic b\"IN\" plus a big-endian uint16 record count) followed by a UTF-8 body of 'id,display_name' lines, optionally preceded by a UTF-8 BOM. parse_header validates the magic and unpacks the count, raising ValueError on a short or mismatched header. decode_body strips a leading BOM if present, then decodes as UTF-8, letting a malformed body raise UnicodeDecodeError. parse_records parses nonblank lines with 1-based line numbers in any ValueError. import_file reads a path (including a non-ASCII filename, which needs no special handling), validates the header's declared count against the actual parsed record count, and raises ValueError on a mismatch. normalize_key in normalize.py builds a canonical key by NFC-normalizing, casefolding, then substituting the CONFUSABLES table entries, in that order. find_duplicates groups records by normalize_key(display_name), returning only groups with two or more entries. render_report and the report format are documented exactly in README.org. Private checks and constraints run once on submission.",
+    "starter": "assessment/starter",
+    "entry_file": "intake/records.py",
+    "test_command": ["python3", "{assessment}/assessment/private_checks.py", "{workspace}"],
+    "constraints": [
+      {
+        "id": "syntax",
+        "command": ["python3", "-m", "compileall", "-q", "{workspace}"]
+      },
+      {
+        "id": "format-records",
+        "command": ["black", "--check", "--quiet", "{workspace}/intake/records.py"]
+      },
+      {
+        "id": "format-normalize",
+        "command": ["black", "--check", "--quiet", "{workspace}/intake/normalize.py"]
+      },
+      {
+        "id": "format-report",
+        "command": ["black", "--check", "--quiet", "{workspace}/intake/report.py"]
+      }
+    ],
+    "rubric": [
+      {
+        "id": "protocol-correctness",
+        "description": "Header validation, BOM handling, normalization, confusables handling, and duplicate detection are all correct and mutually consistent",
+        "max_score": 4
+      },
+      {
+        "id": "clarity",
+        "description": "Names and control flow are clear without needless complexity",
+        "max_score": 4
+      },
+      {
+        "id": "boundary-defense",
+        "description": "Learner can defend, in writing, exactly where the program's text/binary boundary is drawn and why each errors= choice was made where it was used",
+        "max_score": 4
+      }
+    ],
+    "rubric_passing_score": 0.75
+  }
+}

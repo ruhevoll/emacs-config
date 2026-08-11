@@ -1,0 +1,24 @@
+#+title: Examination Gates
+
+* Objectives
+- Explain why every unit has a mandatory examination.
+
+* Lesson
+Finishing a lesson changes its state to exam-ready. Only a passing examination
+changes the unit to passed and completes the course or unlocks its next unit.
+Failed attempts are retained in an append-only ledger and may be retried.
+
+* Worked Examples
+Scoring below the declared passing score leaves the unit exam-ready.
+
+* Guided Practice
+Distinguish completing a lesson from passing its unit.
+
+* Independent Practice
+Explain why retained failed attempts improve auditability.
+
+* Examination Preparation
+Know whether a failed examination unlocks later material.
+
+* Review
+Every unit is examination-gated.

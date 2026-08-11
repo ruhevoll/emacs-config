@@ -1,0 +1,30 @@
+#+title: Dispatch practical
+
+Complete the package according to the examination instructions.
+
+Command lines have exactly one of these shapes:
+
+- =OPEN,ticket_id,customer,priority= — priority is an integer; lower means
+  more urgent.
+- =CLOSE,ticket_id=
+- =ESCALATE,ticket_id,reason=
+
+The pending-queue report is exactly, most urgent first (ties broken by
+ticket ID), or =Queue: (empty)= when there are no pending tickets:
+
+#+begin_example
+Queue:
+  [escalated] T-1 (Nadia) priority 1
+  [open] T-3 (Priya) priority 1
+  [open] T-2 (Kofi) priority 2
+#+end_example
+
+The history report lists the most recently applied commands, oldest first,
+space-joined field by field, or =History: (empty)= when history is empty:
+
+#+begin_example
+History:
+  open T-1 Nadia 2
+  open T-2 Kofi 1
+  escalate T-1 no response
+#+end_example

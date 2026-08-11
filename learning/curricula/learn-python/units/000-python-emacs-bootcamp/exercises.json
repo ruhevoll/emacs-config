@@ -1,0 +1,70 @@
+{
+  "exercises": [
+    {
+      "id": "hello-you",
+      "title": "Hello, you",
+      "instructions": "Open greeting/greeting.py. Complete greet(name) so it returns the string \"Hello, \" followed by name and an exclamation point, for example greet(\"Ava\") returns \"Hello, Ava!\". Use an f-string: f\"Hello, {name}!\".",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/hello-you",
+      "entry_file": "greeting/greeting.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "basic-arithmetic",
+      "title": "Basic arithmetic",
+      "instructions": "Open shopping/total.py. Complete total_cost(price, quantity, tax_rate) so it returns price times quantity, plus tax, rounded to 2 decimal places. total_cost(10, 2, 0.1) should be 22.0: two items at $10 is $20, plus 10% tax ($2), is $22. Use Python's built-in round(value, 2) to round.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/basic-arithmetic",
+      "entry_file": "shopping/total.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "making-decisions",
+      "title": "Making decisions",
+      "instructions": "Open weather/advice.py. Complete clothing_advice(temp_f) using if/elif/else: below 40 returns \"wear a coat\"; 40 up to (not including) 60 returns \"bring a jacket\"; 60 up to (not including) 85 returns \"t-shirt weather\"; 85 and above returns \"stay hydrated\". Pay attention to which comparisons use < versus <=.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/making-decisions",
+      "entry_file": "weather/advice.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "loops-and-lists",
+      "title": "Loops and lists",
+      "instructions": "Open scores/stats.py. Complete average_score(scores), a list of numbers. Use a for loop to add every number in scores to a running total, then divide the total by how many numbers there are (len(scores)). If scores is empty, return 0.0 instead of dividing by zero.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/loops-and-lists",
+      "entry_file": "scores/stats.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "write-a-function",
+      "title": "Writing your own function",
+      "instructions": "Open tickets/pricing.py. First complete ticket_price(age): under 13 returns 8, 13 up to (not including) 65 returns 14, 65 and older returns 10. Then complete total_price(ages), a list of ages: loop over ages, call ticket_price(age) (the function you just wrote) for each one, and add up the results into a running total that you return.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/write-a-function",
+      "entry_file": "tickets/pricing.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "first-bug",
+      "title": "Your first bug",
+      "instructions": "Open grades/passing.py. count_passing(scores, threshold) is supposed to count how many scores are greater than or equal to threshold, but two of its four tests fail (the two involving a score exactly at the threshold). Run the tests (C-c C-t), read which tests failed and why, find the one wrong comparison in count_passing, and fix it. Afterward, briefly fill in DEBUGGING.org: which tests failed, what was actually wrong, and how you fixed it.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/first-bug",
+      "entry_file": "grades/passing.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    }
+  ]
+}

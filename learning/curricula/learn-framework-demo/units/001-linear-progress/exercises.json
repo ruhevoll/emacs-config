@@ -1,0 +1,15 @@
+{
+  "exercises": [
+    {
+      "id": "next-unit",
+      "title": "Implement the next-unit rule",
+      "instructions": "Implement next_unit_unlocked. It returns true exactly when the current unit examination has passed.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/next-unit",
+      "entry_file": "progress.py",
+      "test_command": ["python3", "test_progress.py"]
+    }
+  ]
+}

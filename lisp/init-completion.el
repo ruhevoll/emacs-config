@@ -6,7 +6,7 @@
   :custom (corfu-auto t) (corfu-cycle t))
 
 (use-package eglot
-  :hook ((c-mode c++-mode python-mode) . eglot-ensure)
+  :hook ((c-ts-mode c++-ts-mode python-ts-mode rust-ts-mode) . eglot-ensure)
   :config (setq eglot-events-buffer-size 0))
 
 (use-package embark

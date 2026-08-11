@@ -1,0 +1,288 @@
+{
+  "passing_score": 0.85,
+  "questions": [
+    {
+      "id": "record-type-tradeoff",
+      "type": "multiple-choice",
+      "prompt": "Why choose @dataclass over collections.namedtuple for a record?",
+      "choices": [
+        "A dataclass supports mutability, validation via __post_init__, computed/factory defaults, and per-field configuration that a namedtuple's fixed, always-immutable tuple form does not",
+        "A dataclass instance is always faster to construct than a namedtuple instance",
+        "namedtuple cannot have more than two fields",
+        "There is no real difference; they are interchangeable in every case"
+      ],
+      "answer": "A dataclass supports mutability, validation via __post_init__, computed/factory defaults, and per-field configuration that a namedtuple's fixed, always-immutable tuple form does not"
+    },
+    {
+      "id": "namedtuple-vs-typing-namedtuple",
+      "type": "multiple-choice",
+      "prompt": "How does typing.NamedTuple differ from collections.namedtuple?",
+      "choices": [
+        "It lets you declare fields with type annotations and defaults using class syntax, but both produce genuine, equally immutable tuple subclasses at runtime",
+        "typing.NamedTuple instances are mutable while collections.namedtuple instances are not",
+        "typing.NamedTuple cannot be compared with ==",
+        "collections.namedtuple supports type annotations but typing.NamedTuple does not"
+      ],
+      "answer": "It lets you declare fields with type annotations and defaults using class syntax, but both produce genuine, equally immutable tuple subclasses at runtime"
+    },
+    {
+      "id": "mutable-default-field",
+      "type": "multiple-choice",
+      "prompt": "What happens when you declare a dataclass field as items: list = []?",
+      "choices": [
+        "Python raises ValueError immediately, at class-definition time, refusing to allow a mutable literal default",
+        "All instances silently share the same list, exactly like a function's mutable default argument",
+        "Python automatically rewrites it to use default_factory for you",
+        "It works correctly as long as the class is not frozen"
+      ],
+      "answer": "Python raises ValueError immediately, at class-definition time, refusing to allow a mutable literal default"
+    },
+    {
+      "id": "default-factory-fix",
+      "type": "multiple-choice",
+      "prompt": "How do you give a dataclass field a fresh, independent empty list for every new instance?",
+      "choices": [
+        "field(default_factory=list)",
+        "field(default=[])",
+        "items: list = list",
+        "items: list = None, then check for None everywhere it is used"
+      ],
+      "answer": "field(default_factory=list)"
+    },
+    {
+      "id": "post-init-purpose",
+      "type": "multiple-choice",
+      "prompt": "When does __post_init__ run, and what is it commonly used for?",
+      "choices": [
+        "Automatically, right after the generated __init__ finishes assigning fields; commonly used for validation or computing a derived field",
+        "Only when the dataclass is frozen",
+        "Before any fields have been assigned, so it cannot read them",
+        "Only if the class defines no __init__ of its own at all"
+      ],
+      "answer": "Automatically, right after the generated __init__ finishes assigning fields; commonly used for validation or computing a derived field"
+    },
+    {
+      "id": "classvar-purpose",
+      "type": "multiple-choice",
+      "prompt": "What does annotating a dataclass attribute with typing.ClassVar do?",
+      "choices": [
+        "Excludes it from the generated __init__, __repr__, __eq__, and fields() — it becomes shared class-level state, not a per-instance field",
+        "Makes it the only field included in __eq__",
+        "Forces it to be keyword-only in the constructor",
+        "Marks it as required to have a default_factory"
+      ],
+      "answer": "Excludes it from the generated __init__, __repr__, __eq__, and fields() — it becomes shared class-level state, not a per-instance field"
+    },
+    {
+      "id": "classvar-bug-scenario",
+      "type": "multiple-choice",
+      "prompt": "A dataclass declares history: ClassVar[list] = [] intending each instance to keep its own list, appended to via a method. What actually happens?",
+      "choices": [
+        "Every instance shares the exact same list; appending through one instance is visible through every other instance",
+        "Python raises ValueError at class-definition time, the same as a bare mutable field default",
+        "Each instance automatically gets an independent copy of the list",
+        "The attribute is simply unavailable on instances"
+      ],
+      "answer": "Every instance shares the exact same list; appending through one instance is visible through every other instance"
+    },
+    {
+      "id": "initvar-purpose",
+      "type": "multiple-choice",
+      "prompt": "What is a dataclasses.InitVar field for?",
+      "choices": [
+        "A constructor-only input, passed to __post_init__, that is not stored as an instance attribute",
+        "A field that is stored as an instance attribute but excluded from __repr__ only",
+        "A synonym for ClassVar",
+        "A field that can only be set after construction, never during it"
+      ],
+      "answer": "A constructor-only input, passed to __post_init__, that is not stored as an instance attribute"
+    },
+    {
+      "id": "frozen-mutation",
+      "type": "multiple-choice",
+      "prompt": "What happens when you assign to a field of a frozen dataclass instance from outside the class?",
+      "choices": [
+        "It raises dataclasses.FrozenInstanceError, a subclass of AttributeError",
+        "The assignment silently does nothing",
+        "It raises TypeError",
+        "It succeeds, but only affects that one instance's __repr__"
+      ],
+      "answer": "It raises dataclasses.FrozenInstanceError, a subclass of AttributeError"
+    },
+    {
+      "id": "frozen-setattr-escape",
+      "type": "multiple-choice",
+      "prompt": "How can a frozen dataclass's own __post_init__ legitimately set one of its fields?",
+      "choices": [
+        "object.__setattr__(self, \"field_name\", value), bypassing the frozen instance's own blocked __setattr__",
+        "self.field_name = value works fine inside __post_init__ specifically, just not in other methods",
+        "It cannot be done at all; frozen classes can never set a field anywhere",
+        "By calling self.__init__() a second time"
+      ],
+      "answer": "object.__setattr__(self, \"field_name\", value), bypassing the frozen instance's own blocked __setattr__"
+    },
+    {
+      "id": "frozen-hash-default",
+      "type": "multiple-choice",
+      "prompt": "With the default eq=True, does frozen=True make dataclass instances hashable?",
+      "choices": [
+        "Yes — frozen=True with the default eq=True generates a __hash__ built from the fields, as long as every field's own value is itself hashable",
+        "No — frozen only prevents mutation and has no effect on hashing at all",
+        "Only if order=True is also set",
+        "Only if every field is explicitly typed as Hashable"
+      ],
+      "answer": "Yes — frozen=True with the default eq=True generates a __hash__ built from the fields, as long as every field's own value is itself hashable"
+    },
+    {
+      "id": "frozen-list-field-hash-trap",
+      "type": "multiple-choice",
+      "prompt": "A frozen dataclass (default eq=True) has a field typed tags: list[str]. What happens when you call hash() on an instance?",
+      "choices": [
+        "It still raises TypeError, because the generated __hash__ hashes every field's current value, and a list is unhashable regardless of the class being frozen",
+        "It succeeds, silently ignoring the unhashable field",
+        "It succeeds, using id() of the list instead of its contents",
+        "frozen=True automatically converts list fields to tuples"
+      ],
+      "answer": "It still raises TypeError, because the generated __hash__ hashes every field's current value, and a list is unhashable regardless of the class being frozen"
+    },
+    {
+      "id": "eq-false-hash",
+      "type": "multiple-choice",
+      "prompt": "What does eq=False do to a dataclass's generated __hash__?",
+      "choices": [
+        "Leaves the inherited identity-based __hash__ from object in place, so instances stay hashable by identity but two field-equal instances are neither == nor hash-equal",
+        "Sets __hash__ to None, making instances unhashable",
+        "Forces __hash__ to be generated from fields regardless",
+        "Has no effect on hashing, only on __repr__"
+      ],
+      "answer": "Leaves the inherited identity-based __hash__ from object in place, so instances stay hashable by identity but two field-equal instances are neither == nor hash-equal"
+    },
+    {
+      "id": "plain-dataclass-unhashable",
+      "type": "multiple-choice",
+      "prompt": "A plain @dataclass with no extra parameters (eq=True, frozen=False, both defaults) has what __hash__ behavior?",
+      "choices": [
+        "__hash__ is explicitly set to None, making instances unhashable, because a mutable object with value-based equality is unsafe as a dict/set key",
+        "It inherits object's identity-based __hash__ unchanged",
+        "It raises ValueError at class-definition time",
+        "It is hashable by value, same as a frozen dataclass"
+      ],
+      "answer": "__hash__ is explicitly set to None, making instances unhashable, because a mutable object with value-based equality is unsafe as a dict/set key"
+    },
+    {
+      "id": "unsafe-hash-purpose",
+      "type": "multiple-choice",
+      "prompt": "What does unsafe_hash=True do, and why is the name a warning?",
+      "choices": [
+        "Forces a value-based __hash__ even though the dataclass is still mutable, which is risky because mutating a field after hashing/inserting into a set can make the instance unfindable",
+        "It disables hashing entirely for safety",
+        "It is only usable together with frozen=True, and is a no-op otherwise",
+        "It makes __eq__ unsafe by comparing only identity"
+      ],
+      "answer": "Forces a value-based __hash__ even though the dataclass is still mutable, which is risky because mutating a field after hashing/inserting into a set can make the instance unfindable"
+    },
+    {
+      "id": "order-param",
+      "type": "multiple-choice",
+      "prompt": "What happens comparing two @dataclass instances with < when the class was NOT created with order=True?",
+      "choices": [
+        "It raises TypeError, since ordering comparison methods are not generated by default",
+        "It compares by identity (memory address)",
+        "It compares field-by-field automatically regardless of order=",
+        "It always returns False without error"
+      ],
+      "answer": "It raises TypeError, since ordering comparison methods are not generated by default"
+    },
+    {
+      "id": "match-args-default",
+      "type": "multiple-choice",
+      "prompt": "For a dataclass with regular fields declared in order (a, b, c) and no ClassVar/InitVar fields, what does its auto-generated __match_args__ contain?",
+      "choices": [
+        "('a', 'b', 'c') — the regular fields in declaration order",
+        "An empty tuple, since match_args must be declared manually",
+        "The field names in alphabetical order, not declaration order",
+        "Only the first field"
+      ],
+      "answer": "('a', 'b', 'c') — the regular fields in declaration order"
+    },
+    {
+      "id": "match-args-positional",
+      "type": "multiple-choice",
+      "prompt": "Given @dataclass class Point: x: int; y: int, what does case Point(px, py): bind px to when matching a Point instance?",
+      "choices": [
+        "The value of the matched instance's x field, via the auto-generated __match_args__",
+        "The type Point itself",
+        "Nothing; positional patterns only work on tuples and lists, never dataclasses",
+        "The value of y, since match_args reverses field order"
+      ],
+      "answer": "The value of the matched instance's x field, via the auto-generated __match_args__"
+    },
+    {
+      "id": "asdict-purpose",
+      "type": "multiple-choice",
+      "prompt": "What does dataclasses.asdict(instance) return?",
+      "choices": [
+        "A new dict of the instance's regular field names to values, recursively converting any nested dataclass fields too",
+        "A shallow copy of the instance itself",
+        "A tuple of the instance's values",
+        "A JSON string"
+      ],
+      "answer": "A new dict of the instance's regular field names to values, recursively converting any nested dataclass fields too"
+    },
+    {
+      "id": "anemic-model-smell",
+      "type": "multiple-choice",
+      "prompt": "What is the 'anemic model' criticism sometimes leveled at data classes?",
+      "choices": [
+        "When a class is only a transparent bag of fields while all real behavior/invariants for that concept live elsewhere, even though the domain calls for the type itself to own that behavior",
+        "That dataclasses always use more memory than plain classes",
+        "That dataclasses cannot have any methods at all",
+        "That dataclasses are slower than namedtuples in every case"
+      ],
+      "answer": "When a class is only a transparent bag of fields while all real behavior/invariants for that concept live elsewhere, even though the domain calls for the type itself to own that behavior"
+    }
+  ],
+  "practical": {
+    "title": "Order events practical",
+    "instructions": "Complete the events package without changing public names or evaluator assets. OrderPlaced, OrderShipped, and OrderCancelled are frozen, slotted dataclasses; each raises ValueError from __post_init__ for its stated invariant (item_count positive, tracking_code nonempty, reason nonempty respectively). Each has a ClassVar[str] kind used only for serialization and excluded from equality, hashing, __match_args__, and asdict. to_dict(event) returns dataclasses.asdict(event) plus a 'kind' key. from_dict(data) dispatches on data['kind'] via EVENT_TYPES to reconstruct the correct event type, raising ValueError for an unrecognized kind. render_timeline(events) uses a match statement with positional patterns to render the exact stable report documented in README.org. Private checks and constraints run once on submission.",
+    "starter": "assessment/starter",
+    "entry_file": "events/models.py",
+    "test_command": ["python3", "{assessment}/assessment/private_checks.py", "{workspace}"],
+    "constraints": [
+      {
+        "id": "syntax",
+        "command": ["python3", "-m", "compileall", "-q", "{workspace}"]
+      },
+      {
+        "id": "format-models",
+        "command": ["black", "--check", "--quiet", "{workspace}/events/models.py"]
+      },
+      {
+        "id": "format-serialize",
+        "command": ["black", "--check", "--quiet", "{workspace}/events/serialize.py"]
+      },
+      {
+        "id": "format-report",
+        "command": ["black", "--check", "--quiet", "{workspace}/events/report.py"]
+      }
+    ],
+    "rubric": [
+      {
+        "id": "protocol-correctness",
+        "description": "Validation, immutability/hashability, match-based dispatch, and serialization round-trip are all correct and mutually consistent",
+        "max_score": 4
+      },
+      {
+        "id": "clarity",
+        "description": "Names and control flow are clear without needless complexity",
+        "max_score": 4
+      },
+      {
+        "id": "representation-defense",
+        "description": "Learner can defend, in writing, their representation choices under mutation, matching, serialization, and typing constraints",
+        "max_score": 4
+      }
+    ],
+    "rubric_passing_score": 0.75
+  }
+}

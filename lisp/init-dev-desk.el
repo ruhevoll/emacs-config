@@ -151,6 +151,9 @@ directly instead of relying on projectile's VCS-marker discovery."
                (my/dash--button-string "New Code Project" bg fg
                                         (lambda (&rest _) (interactive) (my/dev--new-code-project))
                                         "Create/open a project under ~/Repositories/")
+               (my/dash--button-string "Learning" bg fg
+                                        (lambda (&rest _) (interactive) (my/learning-open))
+                                        "Open the Learning Desk")
                (my/dash--button-string "Home" bg fg
                                         (lambda (&rest _) (interactive) (my/dash-open))
                                         "Back to the home dashboard")))

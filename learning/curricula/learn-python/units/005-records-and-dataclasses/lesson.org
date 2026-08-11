@@ -1,0 +1,532 @@
+#+title: Unit 5 — Records, Data Classes, and Pattern-Friendly Models
+#+learning_id: records-and-dataclasses
+#+startup: overview
+
+* Objectives
+
+By the end of this unit, you will be able to:
+
+- Choose among a plain class, =namedtuple=, =typing.NamedTuple=, and
+  =@dataclass= for a given record, and justify the choice by mutability,
+  validation needs, and equality semantics.
+- Implement a validated, immutable record using =@dataclass(frozen=True)=,
+  =field(default_factory=...)=, and =__post_init__=.
+- Explain why a bare mutable default field raises an error at class-definition
+  time, and fix it correctly.
+- Distinguish =ClassVar= fields, =InitVar= fields, and ordinary instance
+  fields, and predict the runtime consequence of confusing them.
+- Predict which =eq=/=order=/=frozen=/=unsafe_hash= combination makes a
+  dataclass hashable, orderable, or neither, and explain why.
+- Implement structural pattern matching against dataclass instances using
+  their generated =__match_args__=.
+- Debug a dataclass whose configuration is individually plausible but
+  internally inconsistent, and explain the specific contract it violates.
+- Analyze a record-heavy design and identify when it has become an anemic
+  model that should own more behavior.
+
+This unit assumes Unit 1's equality/hashing contract, Unit 2's =match=
+statement, Unit 3's hashable-key material, and Unit 0's mutable-default-
+argument lesson. Data classes are where all four ideas meet in one feature.
+
+* Lesson
+
+** 1. Four ways to declare a record
+
+A *record* bundles named fields with little or no behavior of its own. Python
+offers several ways to declare one, and they are not interchangeable:
+
+- A *plain class* with =__init__= gives full control but requires you to
+  hand-write =__repr__=, =__eq__=, and =__hash__= yourself if you want value
+  semantics — Unit 1's material, not repeated automatically here.
+- =collections.namedtuple= and =typing.NamedTuple= both produce genuine tuple
+  subclasses: immutable, positionally and by-name accessible, compared by
+  value because tuples already compare by value. =typing.NamedTuple= adds
+  type annotations and per-field defaults via ordinary class syntax;
+  =collections.namedtuple= is the older, annotation-free factory function.
+  Both kinds of instance remain plain tuples underneath — =TNT(1, 2) ==
+  (1, 2)= is =True= for a =typing.NamedTuple= subclass =TNT=.
+- =@dataclass= generates =__init__=, =__repr__=, and (by default) =__eq__=
+  from type-annotated class attributes, but instances are ordinary mutable
+  objects unless you ask for =frozen=True=. It is the right tool when a
+  record needs validation, computed defaults, or eventual mutability that a
+  tuple-based record cannot offer.
+
+Reach for a =namedtuple=/=NamedTuple= when a record is genuinely a fixed,
+immutable tuple of values with no validation story. Reach for =@dataclass=
+when you need defaults that require computation, validation, per-field
+configuration (=repr=, =compare=, keyword-only), or a deliberate choice about
+mutability.
+
+** 2. Fields, defaults, and the mutable-default trap
+
+A dataclass field's default is a class-body expression, evaluated once when
+the class is defined — the same timing Unit 0 taught for function default
+arguments. Function defaults *silently* share a mutable object across every
+call that does not override it. Dataclasses refuse to let that happen:
+
+#+begin_src python
+from dataclasses import dataclass
+
+@dataclass
+class Bad:
+    items: list = []
+#+end_src
+
+This raises =ValueError= *at class-definition time* — before any instance is
+ever created — because a list default would otherwise be silently shared by
+every instance, exactly like Unit 0's =bucket=[]= trap, except a dataclass
+detects it and refuses outright rather than letting it slip into production.
+The check applies to any default whose type is unhashable, not only
+=list=/=dict=/=set= specifically.
+
+The fix is =field(default_factory=...)=, which stores a *callable* and calls
+it fresh for every new instance instead of storing one shared object:
+
+#+begin_src python
+from dataclasses import dataclass, field
+
+@dataclass
+class Good:
+    items: list = field(default_factory=list)
+#+end_src
+
+Each =Good()= now gets its own independent list. The same pattern works for
+any mutable default: =field(default_factory=dict)=, or a factory referring to
+your own constructor.
+
+** 3. =__post_init__=: validation and derived fields
+
+The generated =__init__= assigns every field, then calls =__post_init__= (if
+defined) with no extra arguments beyond any declared =InitVar= fields (§4).
+This is where you validate invariants the type system cannot express, or
+compute a field from others:
+
+#+begin_src python
+from dataclasses import dataclass
+
+@dataclass
+class Reading:
+    celsius: float
+
+    def __post_init__(self):
+        if self.celsius < -273.15:
+            raise ValueError("celsius cannot be below absolute zero")
+#+end_src
+
+=Reading(-500)= raises immediately, at construction, rather than producing an
+object that silently carries an impossible value into later code. Write the
+condition for the case you want to *reject*, and double-check it against both
+a valid and an invalid example — an inverted condition (rejecting valid
+input, or worse, silently accepting invalid input) is a real, easy-to-write
+defect that no syntax error will reveal, and is one of the defects you will
+diagnose in this unit's debugging lab.
+
+** 4. =ClassVar= and =InitVar=: two ways to opt out of "ordinary field"
+
+Not every class-body annotation should become a per-instance field.
+=typing.ClassVar[...]= marks an attribute as class-level, shared state — the
+dataclass machinery excludes it entirely from the generated =__init__=,
+=__repr__=, =__eq__=, and =fields()=:
+
+#+begin_src python
+from dataclasses import dataclass
+from typing import ClassVar
+
+@dataclass
+class Counter:
+    label: str
+    total_created: ClassVar[int] = 0
+#+end_src
+
+=total_created= is one shared value on the class, not a per-instance field.
+This is correct when you genuinely want shared state — a registry, a
+class-wide default — but it is a real defect when someone reaches for
+=ClassVar= (or a bare, un-annotated class attribute) intending *each instance*
+to hold its own list or counter. The symptom is identical to Unit 0's
+mutable-default bug: appending through one instance is visible through every
+other instance, because there was only ever one list. Unlike the bare mutable
+field default in §2, this variant is *not* caught automatically — =ClassVar=
+fields are exempt from that check, because sharing is exactly what =ClassVar=
+is for. The type checker will not save you from choosing it for the wrong
+reason.
+
+=dataclasses.InitVar[...]= is the opposite kind of exception: a field that
+*is* accepted as a constructor argument and passed to =__post_init__=, but is
+*not* stored as an instance attribute at all:
+
+#+begin_src python
+from dataclasses import dataclass, field, InitVar
+
+@dataclass
+class Account:
+    balance: float
+    initial_bonus: InitVar[float] = 0.0
+    history: list = field(init=False, default_factory=list)
+
+    def __post_init__(self, initial_bonus):
+        if initial_bonus:
+            self.balance += initial_bonus
+            self.history.append(f"bonus: {initial_bonus}")
+#+end_src
+
+=Account(100, initial_bonus=10)= applies the bonus once, during construction,
+and =initial_bonus= itself never appears in =instance.__dict__= or =repr()=
+— only its *effect* (the updated =balance= and =history=) persists. Use
+=InitVar= for construction-only inputs: a one-time adjustment, a factory
+hint, a flag that shapes initialization but has no ongoing meaning as state.
+
+** 5. Frozen records and the =object.__setattr__= escape hatch
+
+=frozen=True= makes every field write after =__init__= raise
+=dataclasses.FrozenInstanceError= (a subclass of =AttributeError=):
+
+#+begin_src python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Point:
+    x: int
+    y: int
+
+p = Point(1, 2)
+p.x = 5   # dataclasses.FrozenInstanceError
+#+end_src
+
+This is enforced by an overridden =__setattr__= that raises unconditionally
+— including inside the class's own methods. If a method on a frozen class
+legitimately needs to set a field (most commonly inside =__post_init__=, to
+store a validated or derived value), it must bypass that override
+explicitly:
+
+#+begin_src python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Normalized:
+    raw: str
+    key: str = ""
+
+    def __post_init__(self):
+        object.__setattr__(self, "key", self.raw.strip().casefold())
+#+end_src
+
+=object.__setattr__(self, name, value)= calls the *base* =object= class's
+=__setattr__= directly, skipping the frozen class's override entirely. Use it
+only inside the class's own construction/validation logic — reaching for it
+from ordinary calling code defeats the entire point of declaring the class
+frozen in the first place. When an already-constructed frozen instance needs
+a change, prefer building a new instance instead (see §9's
+=dataclasses.replace=), not mutating the old one through this escape hatch.
+A frozen class's own method that mutates =self= directly, without this
+escape hatch, is a real defect you will meet in this unit's debugging lab.
+
+** 6. Slotted records
+
+=slots=True= (available since Python 3.10) generates =__slots__= for the
+class instead of giving every instance an ordinary =__dict__=:
+
+#+begin_src python
+from dataclasses import dataclass
+
+@dataclass(slots=True)
+class Coordinate:
+    x: int
+    y: int
+#+end_src
+
+An instance of =Coordinate= has no =__dict__=; only the declared fields exist,
+and assigning any other attribute name raises =AttributeError=. This saves
+memory (no per-instance dictionary) and catches accidental typo'd attribute
+assignments that would otherwise silently create a new, unintended attribute.
+The cost is inflexibility: you cannot later attach an ad-hoc attribute to a
+slotted instance, and multiple inheritance with slots requires care that is
+out of scope here. =frozen= and =slots= are independent parameters and
+combine freely; most small, validated value records in this unit's practice
+should default to both.
+
+** 7. Controlling the generated dunders: =eq=, =order=, =frozen=, =unsafe_hash=
+
+By default (=eq=True=, =frozen=False=), a dataclass gets a value-based
+=__eq__= but =__hash__= is explicitly set to =None= — instances are
+*unhashable*. This is deliberate: Unit 1 established that mutable objects
+with value-based equality must not be hashable, because mutating a field
+after inserting the object into a set or using it as a dict key would let it
+"disappear" from its own bucket. A dataclass enforces that rule automatically
+unless you override it:
+
+| =eq=     | =frozen= | =unsafe_hash= | Resulting =__hash__=                          |
+|----------+----------+---------------+------------------------------------------------|
+| =True=   | =False=  | =False=       | =None= (unhashable) — the safe default          |
+| =True=   | =True=   | =False=       | generated from fields (safe: instance is frozen) |
+| =False=  | any      | =False=       | inherited identity-based hash from =object=     |
+| any      | any      | =True=        | generated from fields, *even if still mutable*  |
+
+=unsafe_hash=True= exists for cases where you accept the risk deliberately —
+the name is a warning, not a suggestion. A dataclass with =unsafe_hash=True=
+and no =frozen=True= is exactly as dangerous as any other hashable mutable
+object: mutate a field after it is a set member or dict key, and lookups for
+it can silently fail even though the object is still physically present.
+
+One more trap survives even a correctly-frozen, hashable dataclass: the
+generated =__hash__= computes =hash()= of *every field's current value*. If
+any field holds an unhashable value — a =list=, for instance — calling
+=hash()= on an otherwise-frozen, otherwise-hashable instance still raises
+=TypeError=. Being frozen makes an instance eligible for hashing; it does not
+make every possible field type hashable. Prefer =tuple= over =list= for a
+frozen record's collection-valued fields when the instance must be hashable.
+
+=order=True= additionally generates =__lt__=, =__le__=, =__gt__=, and =__ge__=
+that compare instances field-by-field, in declaration order, like tuples.
+Without =order=True=, comparing two dataclass instances with =<= raises
+=TypeError= — ordering is opt-in, unlike equality.
+
+** 8. =__match_args__= and pattern matching a record
+
+Every dataclass gets a =__match_args__= class attribute by default (disable it
+with =match_args=False=): a tuple of the *regular* field names, in
+declaration order — =ClassVar= and =InitVar= fields are excluded, since they
+are not part of the value a =match= pattern captures. This is what lets a
+=match= statement bind a dataclass instance's fields *positionally*, the way
+Unit 2 covered for sequences:
+
+#+begin_src python
+from dataclasses import dataclass
+
+@dataclass
+class Point:
+    x: int
+    y: int
+
+def describe(value):
+    match value:
+        case Point(0, 0):
+            return "origin"
+        case Point(x, 0):
+            return f"on the x-axis at {x}"
+        case Point(x, y):
+            return f"at ({x}, {y})"
+#+end_src
+
+=case Point(x, 0):= matches any =Point= whose second field equals =0=,
+binding the first field to =x= — exactly as if =Point= had declared
+=__match_args__ = ("x", "y")= by hand, because it did, automatically. Keyword
+patterns (=case Point(x=px, y=py):=) work regardless of =__match_args__=, but
+positional patterns depend on it being present and in the order you expect.
+
+** 9. Serialization and the anemic-model question
+
+=dataclasses.asdict(instance)= returns a plain =dict= of field names to
+values, recursively converting any nested dataclass fields too;
+=dataclasses.astuple(instance)= does the same into a plain tuple. Both are
+built from the *regular* fields only — =ClassVar= entries never appear.
+=dataclasses.replace(instance, **overrides)= builds a *new* instance with the
+given fields overridden, leaving the original untouched — the correct way to
+produce an "updated" frozen record instead of mutating one via
+=object.__setattr__= from outside its own methods.
+
+A record type built purely from these tools can still go wrong in design, not
+just mechanics: when every meaningful operation on a domain concept lives in
+free functions or a separate service, and the record itself is only a
+transparent bag of fields, it has become an *anemic model*. That is not
+automatically wrong — a pure data-transfer object crossing a serialization
+boundary is supposed to be thin — but when the record represents a concept
+with real invariants and behavior (an account that must never go negative, an
+order that has valid and invalid transitions), and that logic keeps
+reappearing scattered across every caller instead of living on the type,
+the record has the wrong shape for what it represents. Separating a thin
+parsing/transport record from a richer, behavior-owning domain object is a
+deliberate design choice, not a default.
+
+* Worked Examples
+
+** Example 1 — Predicting the effect of a class-body default
+
+#+begin_src python
+from dataclasses import dataclass, field
+
+@dataclass
+class Roster:
+    members: list = field(default_factory=list)
+
+a = Roster()
+b = Roster()
+a.members.append("Alex")
+print(b.members)   # []
+#+end_src
+
+Because =default_factory=list= calls =list()= fresh for each instance, =a=
+and =b= never share storage; appending to one leaves the other untouched.
+Replacing the field with a bare =ClassVar[list] = []= (no =default_factory=
+at all, and no per-instance field) would print =['Alex']= instead — the
+exact failure this unit's debugging lab asks you to diagnose.
+
+** Example 2 — Frozen, but is it hashable?
+
+#+begin_src python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Tag:
+    label: str
+    aliases: list
+
+t = Tag("primary", ["main", "default"])
+hash(t)   # TypeError: unhashable type: 'list'
+#+end_src
+
+=Tag= is frozen, and =frozen=True= with the default =eq=True= does generate a
+=__hash__=. But that generated =__hash__= still has to hash every field's
+*value*, and a =list= is unhashable regardless of how the class around it is
+configured. The fix is representational, not a decorator flag: change
+=aliases= to a =tuple=, which is hashable exactly when its own contents are.
+
+** Example 3 — A frozen method that mutates itself
+
+#+begin_src python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Ticket:
+    status: str = "open"
+
+    def close(self):
+        self.status = "closed"   # dataclasses.FrozenInstanceError
+        return self
+#+end_src
+
+=close= tries to mutate =self= directly, which =frozen=True= forbids even
+from the class's own methods. The fix is to *return a new instance* instead
+of mutating the existing one:
+
+#+begin_src python
+from dataclasses import dataclass, replace
+
+@dataclass(frozen=True)
+class Ticket:
+    status: str = "open"
+
+    def close(self):
+        return replace(self, status="closed")
+#+end_src
+
+The caller now must use the *returned* value — =ticket = ticket.close()= —
+because the original instance, correctly, never changes.
+
+** Example 4 — Matching on a record's discriminating field
+
+#+begin_src python
+from dataclasses import dataclass
+from typing import ClassVar
+
+@dataclass(frozen=True)
+class Deposit:
+    kind: ClassVar[str] = "deposit"
+    amount: float
+
+@dataclass(frozen=True)
+class Withdrawal:
+    kind: ClassVar[str] = "withdrawal"
+    amount: float
+
+def apply(balance, event):
+    match event:
+        case Deposit(amount):
+            return balance + amount
+        case Withdrawal(amount):
+            return balance - amount
+#+end_src
+
+=kind= is a =ClassVar=, so it is excluded from =__match_args__=; each pattern
+matches positionally on the single remaining regular field, =amount=. The
+=kind= string is still useful for a serialization format that needs a
+plain-dict discriminator (§9), but the =match= statement does not need it —
+Python's own =case ClassName(...):= pattern already checks the runtime type.
+
+* Guided Practice
+
+Perform these drills using the first required exercise project once you have
+it open.
+
+1. Before writing any code, read every test file and, for each test, state in
+   one sentence which specific dataclass behavior it is checking.
+2. For =__post_init__=, write the condition for the case you want to *reject*
+   first, then trace it by hand against one valid and one invalid example
+   before running the tests.
+3. Use =SPC b i= to jump among the fields and methods of each dataclass
+   without scrolling.
+4. After implementing a frozen class's constructor logic, deliberately try
+   (in a scratch buffer or the debugger) to mutate an instance from outside
+   the class, and confirm you see =FrozenInstanceError=, not silent success.
+5. Use =C-c C-t= after each function, not only once the whole file is done.
+6. When a hash- or equality-related test fails unexpectedly, set a breakpoint
+   with =SPC l B= and inspect =self.__dict__= (or the slotted fields
+   directly) before deciding which configuration parameter is wrong.
+
+* Independent Practice
+
+Two exercises are required:
+
+1. *Checkpoint records*: build a validated, frozen, slotted =Checkpoint=
+   dataclass with =__post_init__= validation, and a lightweight
+   =CheckpointSummary= =NamedTuple= conversion, comparing the two
+   representations' mutability, equality, and hashability.
+2. *Expense claims debugging lab*: diagnose several real, independent
+   dataclass-configuration defects planted across a small expense-tracking
+   package — an inverted validation condition, a frozen method that mutates
+   itself instead of returning a new instance, an =eq=False= misconfiguration
+   that silently breaks deduplication, and a =ClassVar= used where an
+   instance field was intended. Record one debugger-assisted investigation in
+   =DEBUGGING.org=.
+
+Open them with =C-c C-e=. A passing recorded submission is required for each.
+Passing the visible tests is necessary but not sufficient: also check what
+happens when a field value sits exactly on a validation boundary, when two
+separately-constructed instances hold identical data, and when a supposedly
+per-instance value is inspected from a second, independent instance.
+
+* Examination Preparation
+
+Without looking back, be able to:
+
+- Choose among plain class, =namedtuple=, =NamedTuple=, and =@dataclass= for a
+  concrete record and justify the choice.
+- Explain why a bare mutable field default raises at class-definition time,
+  and state the =field(default_factory=...)= fix.
+- Explain the runtime consequence of declaring a field as =ClassVar= when it
+  was meant to be per-instance, versus declaring it =InitVar= when it was
+  meant to persist.
+- State exactly which =eq=/=frozen=/=unsafe_hash= combination makes a
+  dataclass hashable, and explain why the default combination is not.
+- Explain why a frozen, hashable-by-configuration dataclass can still raise
+  on =hash()= if one of its fields holds an unhashable value.
+- Explain =object.__setattr__='s role inside a frozen class's own methods,
+  and why reaching for it from outside the class defeats =frozen='s purpose.
+- Predict what a dataclass's auto-generated =__match_args__= contains and use
+  it to write a positional =match= pattern.
+- Explain what =asdict=/=astuple=/=replace= each do, and when a record has
+  become an anemic model.
+
+The practical examination begins from a fresh project. Private checks run
+once when you submit. You cannot use test feedback as hints during the exam.
+After machine checks pass, an identified reviewer must apply the stored
+rubric; if you are reviewing your own work because no independent reviewer is
+available, say so honestly when prompted — the engine records this
+distinction rather than treating self-review as equivalent evidence.
+
+* Review
+
+After passing Unit 5, revisit these skills in normal work:
+
+- Next session: without looking anything up, write a correctly frozen,
+  validated, hashable dataclass for a two-field record from an empty file.
+- One week: given an unfamiliar dataclass, state its exact
+  =eq=/=order=/=frozen=/=unsafe_hash= configuration from reading the
+  decorator alone, then predict whether instances are hashable before
+  checking.
+- One month: find a record-heavy class in a real project (this configuration
+  or any other Python codebase you can read) and judge whether it is a
+  reasonable thin record or an anemic model that should own more behavior.
+
+Keep a short list of dataclass configurations whose hashability or ordering
+behavior you are still unsure about, and check your prediction against actual
+behavior in a scratch buffer rather than guessing and moving on.

@@ -1,0 +1,26 @@
+{
+  "exercises": [
+    {
+      "id": "mixtape-values",
+      "title": "Mixtape value objects",
+      "instructions": "Complete the mixtape package. Preserve the public class and method names and do not edit tests to make them pass. Track is immutable: __repr__ must return a string of the exact form Track(title=..., artist=..., duration_seconds=...) using repr() for the string fields so that eval(repr(track)) reconstructs an equal Track; __eq__ and __hash__ must both be based on all three fields; __bool__ must return False when duration_seconds == 0 and True otherwise (fix the starter's incorrect always-True body). Playlist wraps an ordered sequence of Tracks: __len__ returns the count, __iter__ yields tracks in their original order and must support being iterated more than once, and __contains__ tests membership using Track equality, not identity.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/mixtape-values",
+      "entry_file": "mixtape/track.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "helpdesk-debugging",
+      "title": "Helpdesk dunder-method debugging lab",
+      "instructions": "Repair the helpdesk package without changing its public API or weakening tests. Ticket.__repr__ must reflect the instance's actual ticket_id and priority. Ticket equality must compare both ticket_id and priority, not just ticket_id. Ticket must be hashable, with a hash consistent with __eq__. Backlog.__contains__ must use Ticket equality rather than identity. Backlog.__bool__ must agree with Backlog.__len__ (false exactly when empty). Backlog.__iter__ must return a fresh, independent iterator on every call so the same Backlog instance can be iterated more than once. Record one debugger-assisted causal investigation in DEBUGGING.org: symptom, hypothesis, breakpoint/observation, root cause, and correction.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/helpdesk-debugging",
+      "entry_file": "helpdesk/ticket.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    }
+  ]
+}

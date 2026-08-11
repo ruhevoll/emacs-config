@@ -79,6 +79,13 @@ Loader: thin `init.el` + `early-init.el`. Modules under `lisp/`:
 | `init-calendar.el` | **custom week-view** (Teams-style grid) | high |
 | `init-weather.el` | **custom weekly forecast** (NWS API, cards, sparklines) | high |
 | `init-radar.el` | **radar desk** (SVG vector map + alerts + reflectivity) | **highest** |
+| `init-navigation.el` | vertico/orderless/marginalia/consult/embark-consult, eldoc-box | low |
+| `init-git.el` | magit (moved from init-projects.el), forge, diff-hl, blamer, browse-at-remote | low |
+| `init-workspace.el` | treemacs (+nerd-icons/projectile/evil), imenu-list, perspective, popper, ace-window | low |
+| `init-treesit.el` | major-mode-remap-alist → `-ts-mode`, grammar installer, rainbow-delimiters, indent-bars | low |
+| `init-rust.el` | rust-ts-mode + eglot + rustfmt + cargo build/test/run | low |
+| `init-debug.el` | dape (DAP client), bound on `eglot-mode-map` | low |
+| `init-terminal.el` | vterm, project-rooted | low |
 | `init-keys.el` | which-key + leader labels | low |
 
 ### Keybindings (normal / leader)
@@ -91,8 +98,81 @@ Loader: thin `init.el` + `early-init.el`. Modules under `lisp/`:
 | `SPC o r` | radar desk |
 | `SPC o a` | agenda |
 | `SPC t t` | toggle Anthropic dark/light |
+| `SPC g g/n/p/s/u/b/o/f` | magit / hunk next / hunk prev / stage hunk / revert hunk / toggle blame / open at remote / forge |
+| `SPC p f/s/b/p/k/t` | find file / ripgrep / project buffers / switch project / kill project buffers / file tree |
+| `SPC b b/k/i/o` | switch buffer / kill buffer / imenu / outline sidebar |
+| `SPC w w/n/p/k/t/c` | workspace switch / next / prev / kill / toggle panel / cycle panels |
+| `SPC o t` | vterm (project root) |
+| `M-o` | ace-window (jump to any window) |
+| `SPC l ...` | per-major-mode language menu (eglot: r/a/f/d + dape: B/D/c/n/i/o/q on `eglot-mode-map`; cpp adds `g`; rust adds `b/t/R`; LaTeX has its own p/b/c/v/k) |
 
 Dashboard quick-action pills also open Agenda / Calendar / Weather / Radar / Capture / Notes / Config.
+
+### IDE build-out (Claude session, 2026-08-09)
+
+Four tracks added in one pass, all approved up front by the user: minibuffer
+completion (vertico stack), navigation/workspace (treemacs/perspective/
+popper/ace-window/imenu-list), git+GitHub (diff-hl/blamer/browse-at-remote/
+forge), and debugger/terminal/tree-sitter (dape/vterm, `-ts-mode` migration,
+rust support). Plan lives at `~/.claude/plans/lexical-booping-donut.md` if
+the full rationale is needed again.
+
+**Tree-sitter migration was the risky part, done deliberately as a full
+switch, not dual-wiring:** `python-mode`/`c-mode`/`c++-mode` are remapped to
+their `-ts-mode` siblings via `major-mode-remap-alist` (Emacs 29+). Those are
+*separate* major modes (not derived from the originals), so every hook/
+keymap in `init-completion.el`/`init-python.el`/`init-cpp.el` had to move to
+the `-ts-mode` symbol — confirmed by direct `lookup-key`/hook-list inspection
+in a real batch load, not just "it byte-compiled." `init-prog.el`'s shared
+`<leader>l` menu needed **no change** since it binds on `eglot-mode-map`
+(the generic eglot minor-mode keymap), not a major-mode map.
+
+**Grammars are not installed yet** — `M-x my/treesit-install-grammars`
+(init-treesit.el) has to be run once, interactively, by the user. Until
+then, opening a `.py`/`.c`/`.cpp`/`.rs` file will hit a treesit-load error.
+
+**Known upstream bug, not ours:** the current MELPA `forge` snapshot
+(`20260731.2255`) fails to byte-compile on this Emacs 30.2 with `forge--pull
+is already defined as something else than a generic function` — reproduced
+in complete isolation (`package-install 'forge` with nothing else loaded),
+so it's a real regression in that forge build, not something introduced
+here. `use-package`'s own `:catch` swallows it cleanly; nothing else in the
+config is affected, magit-status still works fine. Don't try to "fix" this
+by patching forge's source — just retry `package-install 'forge` after a
+newer MELPA snapshot lands, or pin an older commit if the user wants Forge
+working sooner.
+
+**Still needs, outside this config entirely:**
+- GitHub token in `~/.authinfo`(`.gpg`) for forge (once the upstream bug
+  clears): `machine api.github.com login <username>^forge password <token>`.
+- `M-x my/treesit-install-grammars` (one-time grammar compile; `gcc`+`git`
+  confirmed present).
+- `M-x nerd-icons-install-fonts` if treemacs/consult icons show as tofu.
+- `codelldb` is not installed — Rust/C++ debugging via dape currently uses
+  `gdb`. Fine, but rougher than lldb for Rust; install `codelldb` later if
+  that matters.
+
+**Follow-up in the same session (after the user asked about copilot
+integration and C++ disassembly):**
+- `SPC l G` (init-cpp.el, `my/cpp-debug-gdb-mi`) -- Emacs's built-in
+  `gdb-mi` many-windows UI (registers/memory/disassembly), since `dape`
+  is source-level only. `gdb-many-windows` is `setq`'d, not let-bound --
+  its window layout applies asynchronously after GDB connects, well
+  after a `let' would already have unwound.
+- `SPC o A' / `SPC o B` (init-terminal.el, `my/agent-open` /
+  `my/agent-toggle-backend`) -- project-rooted vterm with `vterm-shell`
+  pointed at the real `claude'/`codex' CLI (both already on PATH)
+  instead of $SHELL. Deliberately just a terminal, not a bespoke chat
+  buffer -- the agent CLI already is the UI. Backend toggle mirrors
+  Tars's `my/tutor-toggle-backend` (init-tutor.el).
+
+**Not yet verified with a live frame** (this was all batch-mode structural
+verification — hook lists, keymaps, `major-mode-remap-alist`, evil
+keybinding lookups all confirmed via direct inspection, not visually):
+treemacs/diff-hl/blamer/rainbow-delimiters/indent-bars theming, popper panel
+behavior, perspective workspace switching, vterm, and dape's actual
+breakpoint/step UX. Ask for a screenshot before calling any of the visual
+polish "done," same rule as everywhere else in this file.
 
 ---
 

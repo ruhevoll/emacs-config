@@ -1,0 +1,438 @@
+#+title: Unit 3 — Mappings, Sets, Hashing, and Namespaces
+#+learning_id: mappings-and-sets
+#+startup: overview
+
+* Objectives
+
+By the end of this unit, you will be able to:
+
+- Explain why a mapping key must be hashable and why a mutable object is
+  usually a poor key, connecting this to Unit 1's =__eq__=/=__hash__= contract.
+- Choose among =dict.get=, =dict.setdefault=, =collections.defaultdict=, and a
+  custom =__missing__= for a given missing-key situation, and justify the
+  choice.
+- Use =collections.Counter= for tallying and explain its arithmetic and its
+  own =__missing__=-based default of zero.
+- Build a layered lookup with =collections.ChainMap= and predict both its read
+  precedence and where a write lands.
+- Implement a normalized-key mapping by composition or by subclassing
+  =collections.UserDict=, and explain why =UserDict= is safer to subclass than
+  =dict= directly for this purpose.
+- Use dictionary views and their set-like operations, and explain why a view
+  stays live as the underlying mapping changes.
+- Express a join, deduplication, or comparison between two collections as set
+  algebra rather than as nested loops.
+- Implement =match= statements with mapping patterns and explain how they
+  differ from sequence patterns with respect to extra keys.
+
+This unit assumes Unit 1's equality/hashing contract and Unit 2's sequence and
+=match= material. A mapping is, underneath, a hash table; every guarantee and
+every failure mode in this unit follows from that one fact.
+
+* Lesson
+
+** 1. Why keys must be hashable
+
+A dictionary locates a key by computing its hash, looking in the bucket that
+hash points to, and then confirming a candidate with =__eq__=. This is exactly
+the contract from Unit 1: *objects that compare equal must have equal
+hashes*, or a dictionary can fail to find a key that its own =__eq__= says is
+already present. The reverse failure is just as real and easy to introduce
+by hand: if you give two objects the same hash value but base equality on a
+different, narrower set of fields, one of them can silently become
+unreachable under the name the other was stored under.
+
+#+begin_src python
+{[1, 2]: "route"}   # TypeError: unhashable type: 'list'
+#+end_src
+
+Lists, sets, and dictionaries are unhashable because they are mutable: if a
+key's hash could change after it was inserted, the dictionary would be
+searching the wrong bucket for it. Tuples, strings, and frozensets are
+hashable exactly when every element they contain is itself hashable — a
+tuple of two lists is still unhashable, because hashing it would have to
+hash its unhashable contents.
+
+** 2. Missing-key strategies
+
+Four different tools handle "the key might not be there," and they are not
+interchangeable — each commits to a different meaning for absence.
+
+#+begin_src python
+value = prices.get("soup")            # None if absent; no exception
+value = prices.get("soup", 0.0)       # 0.0 if absent
+value = prices.setdefault("soup", 0.0)  # inserts 0.0 if absent, then returns it
+#+end_src
+
+=dict.get= answers "what is here, or a default, without changing anything."
+=dict.setdefault= answers "what is here — and if nothing was, put a default
+there now, because I am about to build on it." A common accumulation
+pattern is =groups.setdefault(key, []).append(item)=: each first-seen key
+gets a fresh empty list *at that call*, so repeated calls with different keys
+never share one list — the fresh-list expression is evaluated on every call
+that needs it, unlike a function parameter's default, which is evaluated
+once. Reusing a single list object that was created earlier and passed in as
+the default argument to every call would recreate the aliasing hazard from
+Unit 2.
+
+=collections.defaultdict(factory)= commits to "every access — including a
+plain read — should create and store a default if the key is absent," by
+calling =factory()= with no arguments the first time a key is missing:
+
+#+begin_src python
+from collections import defaultdict
+counts = defaultdict(int)
+counts["a"] += 1   # reads 0 via the factory, stores it, then increments
+#+end_src
+
+When the default depends on the *key itself*, none of the above is enough,
+and you override =__missing__= directly on a =dict= subclass:
+
+#+begin_src python
+class HoldQueue(dict):
+    def __missing__(self, key):
+        value = []
+        self[key] = value    # store it — this is the step that is easy to skip
+        return value
+#+end_src
+
+=__missing__= is called only by =dict.__getitem__= (the =d[key]= form) when
+the key is truly absent — never by =.get=, =in=, or iteration. The step that
+is easy to forget is storing the newly created value back into =self= before
+returning it: skip that, and every lookup manufactures a new, empty answer,
+so anything appended to what =__missing__= returned quietly disappears the
+next time the same key is looked up.
+
+** 3. =Counter=: tallying as a first-class idea
+
+=collections.Counter= is a =dict= subclass specialized for counting. Its own
+=__missing__= returns =0= for any key never seen, so reading an absent key
+never raises:
+
+#+begin_src python
+from collections import Counter
+tally = Counter()
+tally["sci-fi"] += 1   # reads 0, then stores 1 — no KeyError, no setdefault
+#+end_src
+
+The trap is writing =tally[key] = 1= where you meant to *increment*: that
+statement always sets the count to exactly =1=, discarding whatever was
+already tallied under that key. =Counter= also supports arithmetic: adding
+two =Counter= objects sums matching keys and *drops any key whose result is
+zero or negative* — it models "combined tallies," not general integer
+addition, so =Counter({"a": 2}) + Counter({"a": -3})= is an empty =Counter=,
+not a dictionary containing a negative count. =Counter(iterable).most_common(n)=
+returns the =n= most frequent items as (item, count) pairs, ordered by count
+descending, and is usually clearer than hand-sorting a plain tally.
+
+** 4. =ChainMap=: layered lookup without copying
+
+=collections.ChainMap(a, b, c)= presents several mappings as one logical
+mapping without merging their contents into a new dictionary. A read checks
+=a= first, then =b=, then =c=, returning the first hit — so the *earliest*
+mapping given has the *highest* priority:
+
+#+begin_src python
+from collections import ChainMap
+per_plant = {"water_ml": 50}
+site_defaults = {"water_ml": 200, "sun_hours": 6}
+settings = ChainMap(per_plant, site_defaults)
+settings["water_ml"]     # 50 — per_plant wins
+settings["sun_hours"]    # 6 — falls through to site_defaults
+#+end_src
+
+A *write* through a =ChainMap= always lands in the first mapping, regardless
+of which layer currently holds that key — =settings["sun_hours"] = 8= adds a
+new entry to =per_plant=, leaving =site_defaults= untouched underneath it.
+This makes a =ChainMap= a natural model for "temporary overrides on top of
+shared, unmodified defaults": nothing about the read path or the write path
+requires copying the lower layers.
+
+** 5. Normalized-key mappings and =UserDict=
+
+Sometimes a mapping's real key is not the literal string it is looked up
+with — =" Tomato"=, ="tomato"=, and ="TOMATO "= should all reach the same
+entry. The fix is not to remember to normalize at every call site; it is to
+make the mapping itself normalize on the way in and on the way out:
+
+#+begin_src python
+from collections import UserDict
+
+def normalize(name):
+    return name.strip().casefold()
+
+class Settings(UserDict):
+    def __setitem__(self, name, value):
+        super().__setitem__(normalize(name), value)
+
+    def __getitem__(self, name):
+        return super().__getitem__(normalize(name))
+
+    def __contains__(self, name):
+        return super().__contains__(normalize(name))
+#+end_src
+
+Subclass =UserDict=, not =dict=, when you need to override how storage works.
+=UserDict= keeps its actual storage in a plain attribute (=self.data=, an
+ordinary =dict=) and implements every mapping operation in terms of the
+methods you can override — so overriding =__setitem__= reliably affects
+every path that stores a value. Subclassing =dict= directly is riskier for
+this purpose: several of =dict='s own methods are implemented at the C level
+and call each other directly rather than through your overrides, so a
+method you did not personally override (or a bulk operation like the
+constructor and =update=) can bypass your normalization entirely and insert
+un-normalized keys straight into the underlying table.
+
+** 6. Dictionary views are live and set-like
+
+=d.keys()=, =d.values()=, and =d.items()= return *view objects*, not copies.
+A view does not freeze the dictionary's state at the moment you asked for
+it; it is a live window, so a later change to =d= is visible through a view
+you already hold, without asking for a new one:
+
+#+begin_src python
+d = {"a": 1}
+view = d.keys()
+d["b"] = 2
+assert "b" in view      # the existing view sees the addition
+#+end_src
+
+Because dictionary keys are already unique and hashable, =.keys()= and
+=.items()= (when values are also hashable) behave like sets: they support
+=&=, =|=, =-=, and =^= directly against another view or set, which is often
+the clearest way to compare two mappings' key sets without writing a loop.
+
+** 7. Set algebra
+
+A =set= stores unique, hashable elements with no order, and its operators
+name mathematical relationships directly instead of describing how to
+compute them:
+
+#+begin_src python
+vegan = {"soup", "falafel"}
+gluten_free = {"steak", "falafel"}
+vegan & gluten_free   # {"falafel"} — intersection: in both
+vegan | gluten_free   # union: in either
+vegan - gluten_free   # {"soup"} — difference: in vegan, not in gluten_free
+vegan ^ gluten_free   # symmetric difference: in exactly one, not both
+vegan <= {"soup", "falafel", "bread"}   # subset test
+#+end_src
+
+Reach for a set operation whenever the task is "which of these appear in
+both," "what does this side have that the other lacks," or "combine these
+without duplicates" — writing the equivalent as nested =for= loops with
+manual membership checks is both slower (each set operation is implemented
+in terms of hashing, not linear scanning) and considerably easier to get
+subtly wrong, particularly confusing =-= (not symmetric — order matters)
+with =^= (symmetric — order does not).
+
+** 8. Mapping patterns in =match=
+
+A mapping pattern matches an object that supports item lookup by the given
+keys, binds names to the corresponding values, and — unlike a sequence
+pattern — *ignores any keys it did not mention*:
+
+#+begin_src python
+match event:
+    case {"type": "resize", "width": w, "height": h}:
+        apply_resize(w, h)
+    case {"type": "resize"}:
+        pass   # matches even if the dict has other keys, e.g. a timestamp
+    case {"type": "rename", **rest}:
+        apply_rename(rest)
+    case _:
+        raise ValueError(f"unrecognized event: {event!r}")
+#+end_src
+
+A sequence pattern like =[a, b]= requires the subject to have *exactly* two
+elements unless it uses a star; a mapping pattern like ={"type": "resize"}=
+matches a dict with a hundred other keys, because a mapping's extra entries
+are not evidence against the specific keys you asked about. Add =**rest= to
+bind every key not otherwise mentioned in the pattern into a new =dict=,
+which is useful when a handler cares about a few required fields and wants
+to forward the remainder unchanged.
+
+* Worked Examples
+
+** Example 1 — Diagnosing a hash/equality mismatch
+
+#+begin_src python
+class Ticket:
+    def __init__(self, ticket_id, note):
+        self.ticket_id = ticket_id
+        self.note = note
+
+    def __eq__(self, other):
+        return isinstance(other, Ticket) and self.ticket_id == other.ticket_id
+
+    def __hash__(self):
+        return hash((self.ticket_id, self.note))   # BUG: uses note too
+#+end_src
+
+Two =Ticket= objects with the same =ticket_id= but different =note= compare
+equal (=__eq__= only looks at =ticket_id=), but they will usually hash
+differently, because =__hash__= also folds in =note=. Put the first one in a
+set, then look up the second: the lookup misses, even though the set's own
+equality says it "contains" that ticket. The fix is not to add =note= to
+=__eq__= — that would change the object's intended identity — but to remove
+it from =__hash__=, so both methods agree on exactly the same fields.
+
+** Example 2 — =setdefault= versus =defaultdict= versus =__missing__=
+
+Three ways to build "list of items seen per category," from most manual to
+most automatic:
+
+#+begin_src python
+groups = {}
+groups.setdefault(category, []).append(item)     # explicit, works with plain dict
+
+from collections import defaultdict
+groups = defaultdict(list)
+groups[category].append(item)                    # implicit factory, no key argument
+
+class Groups(dict):
+    def __missing__(self, key):
+        value = []
+        self[key] = value
+        return value
+groups = Groups()
+groups[category].append(item)                     # implicit, and the default can depend on key
+#+end_src
+
+Prefer =setdefault= for a one-off case where importing =defaultdict= would be
+overkill. Prefer =defaultdict= when the factory is a plain no-argument
+callable such as =list=, =int=, or =set=. Reach for =__missing__= only when
+the default value must be *computed from the missing key itself* — a plain
+=defaultdict= factory never receives the key that was missing.
+
+** Example 3 — Reading a =ChainMap= write correctly
+
+#+begin_src python
+base = {"retries": 3}
+override = {}
+config = ChainMap(override, base)
+config["retries"] = 5
+print(base)       # {"retries": 3} — unchanged
+print(override)   # {"retries": 5} — the write landed here
+#+end_src
+
+Even though =base= already had a =retries= key, the write did not update it
+in place; =ChainMap.__setitem__= always targets the first mapping. Reading
+=config["retries"]= afterward gives =5=, because reads still check =override=
+first — but that agreement between the read and write paths is a property
+of "the write target is also the first read target," not evidence that the
+underlying =base= was touched.
+
+** Example 4 — Set algebra instead of nested loops
+
+#+begin_src python
+def shared_tags(a_tags, b_tags):
+    result = []
+    for tag in a_tags:
+        for other in b_tags:
+            if tag == other and tag not in result:
+                result.append(tag)
+    return result
+#+end_src
+
+This works, but it is quadratic, order-dependent, and easy to get wrong at
+the edges (what if a_tags has duplicates?). The set-algebra version states
+the actual question directly and is correct by construction:
+
+#+begin_src python
+def shared_tags(a_tags, b_tags):
+    return set(a_tags) & set(b_tags)
+#+end_src
+
+If a caller needs a specific order back, sort the result explicitly at the
+boundary rather than trying to preserve order through the set operation
+itself — sets never guarantee one.
+
+* Guided Practice
+
+Perform these drills using the first required exercise project once you have
+it open.
+
+1. Before writing any code, state in one sentence what "missing" should mean
+   for each mapping you are about to build: raise, return a default, or
+   silently create and store an entry.
+2. Use =SPC o t= or an inferior Python process to confirm, live, where a
+   write through a =ChainMap= actually lands before relying on that behavior
+   in your implementation.
+3. Deliberately construct two objects that are equal but were built with
+   different field values in a non-equality-bearing attribute, and verify by
+   hand that their hashes still match after you implement =__hash__=.
+4. Rewrite one nested-loop membership check as a set operation and confirm
+   the result is identical on a case with duplicate elements.
+5. Use =SPC b i= to jump among the methods of a =UserDict= subclass without
+   scrolling, and confirm each override actually calls =super()= rather than
+   reimplementing storage from scratch.
+6. Use =C-c C-t= after every meaningful change rather than after finishing an
+   entire file.
+7. When a lookup returns something unexpected, set a breakpoint with
+   =SPC l B= at the suspect =__getitem__=/=__missing__= and inspect =self.data=
+   before deciding what is wrong.
+
+* Independent Practice
+
+Two exercises are required:
+
+1. *Greenhouse configuration*: implement a normalized-key plant-settings
+   mapping, a layered configuration built on =ChainMap=, and small set-algebra
+   helpers for garden-bed care needs.
+2. *Library holds debugging lab*: diagnose several real, independent defects
+   in a small lending package — a hash/equality mismatch on a key type, a
+   tally that overwrites instead of accumulating, a set operation using the
+   wrong operator, and a =__missing__= implementation that forgets to store
+   what it creates. Record one debugger-assisted investigation in
+   =DEBUGGING.org=.
+
+Open them with =C-c C-e=. A passing recorded submission is required for each.
+Passing the visible tests is necessary but not sufficient preparation for
+the examination; also check what happens with an empty mapping, a key that
+appears in every layer, and two values that are equal but not identical.
+
+* Examination Preparation
+
+Without looking back, be able to:
+
+- Explain why a mutable object is a poor dictionary key and connect this to
+  the =__eq__=/=__hash__= contract from Unit 1.
+- Choose among =get=, =setdefault=, =defaultdict=, and =__missing__= for a
+  stated missing-key scenario, and justify the choice in writing.
+- Predict what =Counter= arithmetic produces, including when a result is
+  dropped rather than kept as a negative or zero count.
+- Predict both the read result and the write target for a given =ChainMap=
+  construction.
+- Explain why =UserDict= is the safer base class for overriding storage
+  behavior, compared with subclassing =dict= directly.
+- Use a dictionary view's set-like operations and explain why the view
+  reflects later changes to the mapping.
+- Translate a "which of these are shared / different / combined" question
+  directly into a set operation.
+- Write a =match= statement with a mapping pattern and state whether an
+  unmentioned key in the subject would prevent a match.
+
+The practical examination begins from a fresh project. Private checks run
+once when you submit. You cannot use test feedback as hints during the exam.
+After machine checks pass, an identified reviewer must apply the stored
+rubric, which in this unit includes a written defense of your missing-key
+and merge-precedence choices; if you are reviewing your own work because no
+independent reviewer is available, say so honestly when prompted.
+
+* Review
+
+After passing Unit 3, revisit these skills in normal work:
+
+- Next session: without looking anything up, write a =__missing__= override
+  that correctly stores what it creates.
+- One week: given an unfamiliar class used as a dictionary key, check by
+  hand whether its =__eq__= and =__hash__= agree on the same fields.
+- One month: find a real nested-loop membership check (in this
+  configuration's Lisp, or in any project you have access to) and decide
+  whether a set operation would state its intent more directly.
+
+Unit 1's hashing contract and this unit's =__eq__=/=__hash__= diagnosis are
+the same idea in a new setting; if a hash/equality mismatch still feels
+surprising rather than a predictable consequence of the contract, revisit
+Unit 1's Example 3 alongside this unit's Example 1.

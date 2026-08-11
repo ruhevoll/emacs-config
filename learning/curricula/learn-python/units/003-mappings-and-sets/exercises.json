@@ -1,0 +1,26 @@
+{
+  "exercises": [
+    {
+      "id": "greenhouse-config",
+      "title": "Greenhouse configuration and set algebra",
+      "instructions": "Complete the greenhouse package. Preserve the public function and class names and do not edit tests to make them pass. normalize_plant strips whitespace and casefolds a plant name. PlantSettings is a UserDict whose __setitem__, __getitem__, and __contains__ all normalize the given name before delegating to the underlying storage, so lookups are case- and whitespace-insensitive and re-setting a plant under different casing overwrites the same entry rather than adding a new one. layered_settings(*layers) returns a ChainMap over the given mappings, with earlier layers taking precedence on read; a write through the returned ChainMap must land in the first layer only. unwatered, shared_needs, and all_needs must be implemented as set difference, intersection, and union respectively.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/greenhouse-config",
+      "entry_file": "greenhouse/settings.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "library-holds-debugging",
+      "title": "Library holds and cataloging debugging lab",
+      "instructions": "Repair the library package without changing its public API or weakening tests. Book.__hash__ must be based on exactly the same field(s) Book.__eq__ compares (isbn alone), so two Books with the same isbn but different titles are both equal and hash-equal. tally_genres must increment each genre's running count rather than overwriting it. available_titles must return catalog titles that are not in checked_out (a set difference), not every title from either set. HoldQueue.__missing__ must store the newly created list on self before returning it, so holds recorded through add_hold persist across subsequent lookups for the same title. Record one debugger-assisted causal investigation in DEBUGGING.org: symptom, hypothesis, breakpoint/observation, root cause, and correction.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/library-holds-debugging",
+      "entry_file": "library/catalog.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    }
+  ]
+}

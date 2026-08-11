@@ -1,0 +1,26 @@
+{
+  "exercises": [
+    {
+      "id": "roster-normalize",
+      "title": "Roster normalization",
+      "instructions": "Complete the roster package. Preserve the public function names and do not edit tests to make them pass. normalize_key strips whitespace, applies NFC normalization, and casefolds a name to build a comparison key. parse_rows splits each nonblank 'name,email' row on the first comma, stripping whitespace from each field while leaving the name's own characters unchanged; blank rows are skipped. dedupe removes duplicate entries, where duplicate means normalize_key(name) matches a previously-kept entry regardless of case, whitespace, or NFC/NFD spelling, keeping the first occurrence and its original, unmodified name text.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/roster-normalize",
+      "entry_file": "roster/normalize.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    },
+    {
+      "id": "transcript-debugging",
+      "title": "Transcript encoding debugging lab",
+      "instructions": "Repair the transcript package without changing its public API or weakening tests. read_transcript must decode transcript files as UTF-8, not a narrower encoding that cannot represent this project's actual content. read_preview must return at most byte_limit encoded bytes of text, safely dropping an incomplete trailing multi-byte character rather than raising. contains_speaker must NFC-normalize both the transcript text and the speaker name before comparing, so a combining-mark spelling matches an equivalent precomposed spelling. format_tag must decode tag_bytes before combining it with speaker_name, rather than mixing str and bytes directly. Record one debugger-assisted causal investigation in DEBUGGING.org: symptom, hypothesis, breakpoint/observation, root cause, and correction.",
+      "required": true,
+      "type": "coding",
+      "language": "python",
+      "starter": "starter/transcript-debugging",
+      "entry_file": "transcript/loader.py",
+      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+    }
+  ]
+}

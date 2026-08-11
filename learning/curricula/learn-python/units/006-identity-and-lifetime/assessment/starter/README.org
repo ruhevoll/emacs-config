@@ -1,0 +1,28 @@
+#+title: Folder tree practical
+
+Complete the package according to the examination instructions. This
+practical has no rendered report; its contract is structural, verified by
+the hidden checks.
+
+- =Folder(name)= constructs an empty folder.
+- =add_file(filename)= adds a file; a duplicate name raises =ValueError=.
+- =files= returns this folder's file names as a *defensive copy*: mutating
+  the returned list (append, remove, clear, sort, ...) must never change
+  what =add_file=/=files= subsequently report.
+- =add_subfolder(folder)= adds a child =Folder=; adding the identical
+  object twice raises =ValueError=.
+- =subfolders= returns this folder's children as a *defensive copy of the
+  list*: mutating the returned list must never change the folder's actual
+  children. The =Folder= objects inside the returned list are the real,
+  live children — that part is intentional, not a bug.
+- =subfolder_by_name(name)= returns the actual child =Folder= object (a
+  live reference, not a copy) so a caller can navigate into it and mutate
+  it through its own methods; returns =None= if no child has that name.
+
+The design question this practical is built around: which aliases are
+safe to hand out, and which are not. A live reference to a child =Folder=
+is safe, because that child polices its own invariants the same way its
+parent does. A live reference to an internal *list* is not safe, because a
+caller could bypass =add_file=/=add_subfolder= entirely (for example,
+appending a duplicate name, or removing entries without going through any
+method) by mutating the list directly.

@@ -12,11 +12,36 @@
 
 ;;; Code:
 
-;; `c-mode-map'/`c++-mode-map' aren't bound until `cc-mode' is actually
-;; loaded (confirmed: referencing them beforehand is void-variable) --
-;; unlike `python-mode-map'/`org-mode-map' elsewhere in this config,
-;; which are already loaded by the time their modules run.
-(require 'cc-mode)
+;; `c-ts-mode-map'/`c++-ts-mode-map' aren't bound until `c-ts-mode' is
+;; actually loaded (same reasoning as the old `cc-mode' require this
+;; replaced -- referencing them beforehand is void-variable) -- unlike
+;; `python-mode-map'/`org-mode-map' elsewhere in this config, which are
+;; already loaded by the time their modules run. init-treesit.el remaps
+;; `c-mode'/`c++-mode' to `c-ts-mode'/`c++-ts-mode' (separate major
+;; modes, not derived from the `cc-mode' ones), so this module targets
+;; the ts-mode symbols throughout.
+(require 'c-ts-mode)
+
+;; `gdb-mi' (`M-x gdb', many-windows mode) is Emacs's own long-standing
+;; native GDB UI -- registers, memory, and instruction-level
+;; disassembly, none of which `dape' (init-debug.el) provides, since
+;; DAP is source-level stepping only. Kept as a separate escape hatch
+;; (`<leader>l G'), not a replacement for `<leader>l D': reach for this
+;; one specifically when stepping over source lines isn't enough and
+;; you need to see actual instructions.
+(require 'gdb-mi)
+(setq gdb-many-windows t)
+
+(defun my/cpp-debug-gdb-mi ()
+  "Launch `gdb-mi' (many-windows) in the current project's root.
+`gdb-many-windows' has to be set (not let-bound) before calling `gdb':
+the many-windows layout is applied asynchronously, after GDB actually
+connects -- well after this function would otherwise have returned and
+a dynamic `let' already unwound."
+  (interactive)
+  (let ((default-directory (or (and (fboundp 'projectile-project-root) (projectile-project-root))
+                                default-directory)))
+    (gdb (read-string "Run gdb (like this): " "gdb -i=mi "))))
 
 (defun my/cpp-format-buffer ()
   "Format the buffer in place with `clang-format', applied through
@@ -36,7 +61,7 @@ project's own `.clang-format' style file otherwise)."
             (message "clang-format: formatting failed, buffer left unchanged"))
         (kill-buffer out)))))
 
-(dolist (hook '(c-mode-hook c++-mode-hook))
+(dolist (hook '(c-ts-mode-hook c++-ts-mode-hook))
   (add-hook hook (lambda () (add-hook 'after-save-hook #'my/cpp-format-buffer nil t))))
 
 (defun my/cpp-generate-compile-commands ()
@@ -71,19 +96,22 @@ real CMake project into accurate ones."
           (make-symbolic-link db link t)
           (message "compile_commands.json linked at %s" link))))))
 
-;; NOT a `dolist' over `(list c-mode-map c++-mode-map)': `evil-define-key'
-;; is a macro that inspects its KEYMAP argument at expansion time -- if
-;; it's a literal symbol, the expansion guards the binding on `(boundp
-;; 'THAT-SYMBOL)' so it can defer until the keymap loads. A dolist loop
-;; variable is *syntactically* a symbol too, so it generated `(boundp
-;; 'map)' -- permanently nil for a lexical loop variable, silently
-;; deferring the binding forever (confirmed: the binding never took
-;; effect, with no error). Two literal calls, matching every other
-;; `evil-define-key' call in this config, sidesteps this entirely.
-(evil-define-key '(normal motion) c-mode-map
-  (kbd "<leader>l g") #'my/cpp-generate-compile-commands)
-(evil-define-key '(normal motion) c++-mode-map
-  (kbd "<leader>l g") #'my/cpp-generate-compile-commands)
+;; NOT a `dolist' over `(list c-ts-mode-map c++-ts-mode-map)':
+;; `evil-define-key' is a macro that inspects its KEYMAP argument at
+;; expansion time -- if it's a literal symbol, the expansion guards the
+;; binding on `(boundp 'THAT-SYMBOL)' so it can defer until the keymap
+;; loads. A dolist loop variable is *syntactically* a symbol too, so it
+;; generated `(boundp 'map)' -- permanently nil for a lexical loop
+;; variable, silently deferring the binding forever (confirmed: the
+;; binding never took effect, with no error). Two literal calls,
+;; matching every other `evil-define-key' call in this config, sidesteps
+;; this entirely.
+(evil-define-key '(normal motion) c-ts-mode-map
+  (kbd "<leader>l g") #'my/cpp-generate-compile-commands
+  (kbd "<leader>l G") #'my/cpp-debug-gdb-mi)
+(evil-define-key '(normal motion) c++-ts-mode-map
+  (kbd "<leader>l g") #'my/cpp-generate-compile-commands
+  (kbd "<leader>l G") #'my/cpp-debug-gdb-mi)
 
 (provide 'init-cpp)
 ;;; init-cpp.el ends here

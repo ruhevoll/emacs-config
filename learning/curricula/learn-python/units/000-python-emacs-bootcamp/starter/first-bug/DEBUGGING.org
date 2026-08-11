@@ -1,0 +1,12 @@
+#+title: My first bug
+
+Fill this in after you find and fix the bug in =grades/passing.py=.
+
+* What went wrong
+- Which test failed, and what did the failure message say?
+-
+* What was actually wrong
+- Which line was wrong, and why?
+-
+* How you fixed it
+-

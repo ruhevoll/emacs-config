@@ -1,0 +1,40 @@
+#+title: Order events practical
+
+Complete the package according to the examination instructions.
+
+Three immutable event types model an order's lifecycle:
+
+- =OrderPlaced(order_id, item_count)= — =item_count= must be positive.
+- =OrderShipped(order_id, tracking_code)= — =tracking_code= must be nonempty.
+- =OrderCancelled(order_id, reason)= — =reason= must be nonempty.
+
+Each violated invariant raises =ValueError= from =__post_init__=. Each type
+has a =ClassVar[str]= class attribute =kind= (=\"order_placed\"=,
+=\"order_shipped\"=, =\"order_cancelled\"=) used only for serialization; it is
+excluded from equality, hashing, =__match_args__=, and =asdict=.
+
+=to_dict(event)= returns a plain dict of the event's regular fields (via
+=dataclasses.asdict=) plus a =\"kind\"= key set to the event's =kind=.
+=from_dict(data)= reconstructs the correct event type from such a dict,
+raising =ValueError= for an unrecognized =\"kind\"=. Round-tripping any valid
+event through =to_dict= then =from_dict= must produce an equal event.
+
+=render_timeline(events)= dispatches on each event's runtime type using a
+=match= statement with positional patterns (for example,
+=case OrderPlaced(order_id, item_count):=) and renders exactly:
+
+#+begin_example
+Timeline:
+  O1: placed x3
+  O1: shipped via TRK-9
+  O2: cancelled (damaged in transit)
+#+end_example
+
+One line per event, in the given order, formatted exactly as:
+
+- =OrderPlaced= → =\"  {order_id}: placed x{item_count}\"=
+- =OrderShipped= → =\"  {order_id}: shipped via {tracking_code}\"=
+- =OrderCancelled= → =\"  {order_id}: cancelled ({reason})\"=
+
+When =events= is empty, =render_timeline= returns exactly =\"Timeline:
+(empty)\"=.

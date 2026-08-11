@@ -1,0 +1,27 @@
+#+title: Linear Progress
+
+* Objectives
+- Explain the order in which curriculum units become available.
+
+* Lesson
+This learning engine presents one independent curriculum at a time. Units have
+a fixed order. The first unit begins available; later units remain locked.
+
+* Worked Examples
+For units A, B, and C, a new learner may enter A but not B or C.
+
+* Guided Practice
+Identify the first available unit in the sequence X, Y, Z.
+
+* Independent Practice
+Describe why a fixed sequence gives a course a definite beginning and end.
+
+Press =C-c C-e= to open the coding exercise as a normal Python project in the
+configured Emacs IDE. In its source buffer, use =C-c C-t= to test and =C-c C-s=
+to submit.
+
+* Examination Preparation
+Be able to state what unlocks the next unit.
+
+* Review
+Progress is linear, and curricula are independent.

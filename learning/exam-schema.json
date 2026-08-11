@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/emacs-learning/exam-v1.schema.json",
+  "title": "Emacs Learning Unit Examination v1",
+  "type": "object",
+  "required": ["passing_score", "questions"],
+  "properties": {
+    "passing_score": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "prompt", "answer"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "type": { "enum": ["multiple-choice", "exact", "regexp"] },
+          "prompt": { "type": "string", "minLength": 1 },
+          "answer": { "type": "string" },
+          "choices": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+          "case_sensitive": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "practical": {
+      "type": "object",
+      "required": ["title", "instructions", "starter", "entry_file", "test_command"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "instructions": { "type": "string", "minLength": 1 },
+        "starter": { "type": "string", "minLength": 1 },
+        "entry_file": { "type": "string", "minLength": 1 },
+        "test_command": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "command"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+              "command": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "rubric": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "description", "max_score"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+              "description": { "type": "string", "minLength": 1 },
+              "max_score": { "type": "number", "exclusiveMinimum": 0 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "rubric_passing_score": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

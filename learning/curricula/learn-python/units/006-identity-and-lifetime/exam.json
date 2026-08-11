@@ -1,0 +1,304 @@
+{
+  "passing_score": 0.85,
+  "questions": [
+    {
+      "id": "aliasing-mutation-visible",
+      "type": "multiple-choice",
+      "prompt": "After b = a, where a is a list, and then b.append(3), what happens to a?",
+      "choices": [
+        "a reflects the append too, because a and b are names for the same list object",
+        "a is unaffected, because assignment always copies the value",
+        "It raises TypeError, because a is now considered read-only",
+        "Only b is affected until a is explicitly reassigned"
+      ],
+      "answer": "a reflects the append too, because a and b are names for the same list object"
+    },
+    {
+      "id": "shallow-copy-nested-sharing",
+      "type": "multiple-choice",
+      "prompt": "For nested = [[1, 2], [3, 4]], what is true of shallow = copy.copy(nested)?",
+      "choices": [
+        "shallow is a new outer list, but shallow[0] is the identical inner list object as nested[0]",
+        "shallow and nested are the same object",
+        "Every inner list is independently copied too",
+        "copy.copy raises TypeError on a list containing lists"
+      ],
+      "answer": "shallow is a new outer list, but shallow[0] is the identical inner list object as nested[0]"
+    },
+    {
+      "id": "deepcopy-recursive",
+      "type": "multiple-choice",
+      "prompt": "How does copy.deepcopy(nested) differ from copy.copy(nested) for a list of lists?",
+      "choices": [
+        "deepcopy recursively copies every nested mutable object too, so no inner list is shared between the original and the copy",
+        "deepcopy is just a faster alias for copy.copy",
+        "deepcopy only copies the first level, same as copy.copy",
+        "deepcopy converts the nested lists into tuples"
+      ],
+      "answer": "deepcopy recursively copies every nested mutable object too, so no inner list is shared between the original and the copy"
+    },
+    {
+      "id": "custom-copy-hooks",
+      "type": "multiple-choice",
+      "prompt": "How can a custom class control what copy.copy() and copy.deepcopy() do to its instances?",
+      "choices": [
+        "By defining __copy__ and/or __deepcopy__ methods on the class",
+        "By defining __eq__ and __hash__ consistently",
+        "Custom classes cannot participate in copy.copy()/copy.deepcopy() at all",
+        "By setting a class attribute named copyable = True"
+      ],
+      "answer": "By defining __copy__ and/or __deepcopy__ methods on the class"
+    },
+    {
+      "id": "deepcopy-memo-purpose",
+      "type": "multiple-choice",
+      "prompt": "A __deepcopy__(self, memo) method receives a memo dictionary. What is it for?",
+      "choices": [
+        "Tracking objects already copied during this deepcopy call, so shared or cyclic references are copied at most once instead of duplicated or infinitely recursed",
+        "Recording a human-readable log of every field copied, for debugging",
+        "Caching the copy on disk between separate program runs",
+        "Storing the original object's __hash__ so the copy can reuse it"
+      ],
+      "answer": "Tracking objects already copied during this deepcopy call, so shared or cyclic references are copied at most once instead of duplicated or infinitely recursed"
+    },
+    {
+      "id": "tuple-relative-immutability",
+      "type": "multiple-choice",
+      "prompt": "Given t = ([1, 2], 3), is t truly fully immutable?",
+      "choices": [
+        "No — the tuple itself cannot be resized or reassigned, but t[0] is a mutable list whose contents can still change",
+        "Yes — every value reachable from a tuple is frozen along with it",
+        "No — tuples themselves can be resized in place",
+        "Yes, because assigning t[0].append(3) would raise TypeError"
+      ],
+      "answer": "No — the tuple itself cannot be resized or reassigned, but t[0] is a mutable list whose contents can still change"
+    },
+    {
+      "id": "call-by-sharing",
+      "type": "multiple-choice",
+      "prompt": "When a mutable object is passed as a function argument, what does Python actually copy?",
+      "choices": [
+        "Only the reference itself — the parameter becomes a new name bound to the same object, not a copy of the object's contents",
+        "A full deep copy of the object, made automatically on every call",
+        "A full shallow copy of the object, made automatically on every call",
+        "Nothing; the argument is inaccessible inside the function"
+      ],
+      "answer": "Only the reference itself — the parameter becomes a new name bound to the same object, not a copy of the object's contents"
+    },
+    {
+      "id": "defensive-copy-boundary",
+      "type": "multiple-choice",
+      "prompt": "Why might a method return list(self._items) instead of self._items directly?",
+      "choices": [
+        "So the caller cannot corrupt the object's internal state by mutating the list they were handed back",
+        "list(self._items) is always faster than returning self._items",
+        "Returning self._items directly would raise TypeError",
+        "It has no practical effect; the two are interchangeable"
+      ],
+      "answer": "So the caller cannot corrupt the object's internal state by mutating the list they were handed back"
+    },
+    {
+      "id": "del-statement-semantics",
+      "type": "multiple-choice",
+      "prompt": "What does del x actually do?",
+      "choices": [
+        "Removes the name x from its namespace and decrements the referenced object's reference count; the object itself is only destroyed if nothing else still references it",
+        "Immediately destroys the object x refers to, no matter how many other names reference it",
+        "Sets x to None without removing the name",
+        "Raises an error unless x is a list or dict"
+      ],
+      "answer": "Removes the name x from its namespace and decrements the referenced object's reference count; the object itself is only destroyed if nothing else still references it"
+    },
+    {
+      "id": "refcounting-vs-cycle-gc",
+      "type": "multiple-choice",
+      "prompt": "Why does CPython need a cycle-collecting garbage collector in addition to plain reference counting?",
+      "choices": [
+        "Reference counting alone cannot free objects that reference each other in a cycle, since each one's count never drops to zero on its own",
+        "Reference counting is too slow to use by itself for any program",
+        "Reference counting only works for built-in types, never for user classes",
+        "It exists purely to speed up attribute access, unrelated to memory"
+      ],
+      "answer": "Reference counting alone cannot free objects that reference each other in a cycle, since each one's count never drops to zero on its own"
+    },
+    {
+      "id": "weakref-basic",
+      "type": "multiple-choice",
+      "prompt": "What does calling a weakref.ref(obj) instance (as ref()) return once obj has actually been garbage collected?",
+      "choices": [
+        "None",
+        "A copy of the last known state of obj",
+        "It raises ReferenceError unconditionally",
+        "The object is guaranteed to still be alive, since the weakref itself keeps it alive"
+      ],
+      "answer": "None"
+    },
+    {
+      "id": "weakvaluedict-auto-remove",
+      "type": "multiple-choice",
+      "prompt": "What happens to an entry in a weakref.WeakValueDictionary once nothing outside the dictionary references its value anymore?",
+      "choices": [
+        "The entry is automatically removed once the value is garbage collected, without any explicit del on the dictionary itself",
+        "The entry remains forever, since the dictionary always holds a strong reference to its values",
+        "Accessing the dictionary at all after that raises an error",
+        "The value is silently replaced with None but the key remains"
+      ],
+      "answer": "The entry is automatically removed once the value is garbage collected, without any explicit del on the dictionary itself"
+    },
+    {
+      "id": "interning-not-a-contract",
+      "type": "multiple-choice",
+      "prompt": "Why is `a is b` unreliable for testing whether two separately-constructed strings or integers are equal in value?",
+      "choices": [
+        "CPython may or may not intern/cache the specific values involved as an implementation detail; appearing to work for small integers or short literal strings is not a language guarantee",
+        "`is` never works correctly on strings or integers under any circumstances",
+        "Strings and integers are never equal to themselves under `is`",
+        "It is actually fully reliable and the recommended way to compare int/str values"
+      ],
+      "answer": "CPython may or may not intern/cache the specific values involved as an implementation detail; appearing to work for small integers or short literal strings is not a language guarantee"
+    },
+    {
+      "id": "cumulative-unit1-notimplemented-dispatch",
+      "type": "multiple-choice",
+      "prompt": "Cumulative (Unit 1): A class's __eq__ returns the NotImplemented singleton when compared against a type it does not recognize. What does Python do next?",
+      "choices": [
+        "It tries the other operand's own comparison method before falling back to an identity-based result",
+        "It immediately raises TypeError without trying anything else",
+        "It treats the comparison as automatically True",
+        "It silently returns False without consulting the other operand"
+      ],
+      "answer": "It tries the other operand's own comparison method before falling back to an identity-based result"
+    },
+    {
+      "id": "cumulative-unit1-hash-eq-mismatch",
+      "type": "multiple-choice",
+      "prompt": "Cumulative (Unit 1): A class's __eq__ compares fields (a, b), but its __hash__ only hashes field a. What consequence follows?",
+      "choices": [
+        "Two instances with equal a but different b compare equal yet may hash differently, violating the hash/eq contract and confusing sets and dicts",
+        "Python raises TypeError the moment the class is defined",
+        "The class automatically becomes unhashable",
+        "There is no consequence; __hash__ may safely use any subset of the fields __eq__ uses"
+      ],
+      "answer": "Two instances with equal a but different b compare equal yet may hash differently, violating the hash/eq contract and confusing sets and dicts"
+    },
+    {
+      "id": "cumulative-unit2-tuple-pattern-length",
+      "type": "multiple-choice",
+      "prompt": "Cumulative (Unit 2): Given cases in order case (x, y): then case (x, y, z):, which case matches the subject (1, 2, 3)?",
+      "choices": [
+        "The second case, since a fixed-length sequence pattern only matches a subject of exactly that length",
+        "The first case, ignoring the extra element",
+        "Both cases match simultaneously",
+        "Neither case matches, so Python raises an error"
+      ],
+      "answer": "The second case, since a fixed-length sequence pattern only matches a subject of exactly that length"
+    },
+    {
+      "id": "cumulative-unit2-slice-stride-fresh",
+      "type": "multiple-choice",
+      "prompt": "Cumulative (Unit 2): What does list('abcdef')[1::2] evaluate to?",
+      "choices": [
+        "['b', 'd', 'f']",
+        "['a', 'c', 'e']",
+        "['b', 'c', 'd', 'e', 'f']",
+        "['f', 'd', 'b']"
+      ],
+      "answer": "['b', 'd', 'f']"
+    },
+    {
+      "id": "cumulative-unit3-defaultdict-read-mutates",
+      "type": "multiple-choice",
+      "prompt": "Cumulative (Unit 3): A function merely checks whether 'missing' is meaningful by reading d['missing'] on a defaultdict(list), without ever assigning to it. What side effect does this read have?",
+      "choices": [
+        "It actually inserts a new empty list under the key 'missing', so a plain read mutates the dictionary",
+        "None; reading a defaultdict never mutates it",
+        "It raises KeyError, same as an ordinary dict",
+        "It removes the key if it was already present"
+      ],
+      "answer": "It actually inserts a new empty list under the key 'missing', so a plain read mutates the dictionary"
+    },
+    {
+      "id": "cumulative-unit3-chainmap-live-reference",
+      "type": "multiple-choice",
+      "prompt": "Cumulative (Unit 3): chain = ChainMap(overrides, defaults) is built, then overrides.clear() is called directly. What happens to chain['some_key'] afterward, if 'some_key' exists in defaults?",
+      "choices": [
+        "It now resolves from defaults, because ChainMap holds live references to the underlying mappings, not copies of them",
+        "chain becomes permanently broken and raises on every lookup",
+        "chain still returns the old value from overrides, since ChainMap snapshots its inputs at construction",
+        "clear() has no effect because ChainMap holds its own private copies"
+      ],
+      "answer": "It now resolves from defaults, because ChainMap holds live references to the underlying mappings, not copies of them"
+    },
+    {
+      "id": "cumulative-unit4-streaming-decode-boundary",
+      "type": "multiple-choice",
+      "prompt": "Cumulative (Unit 4): Code reads bytes from a socket in fixed-size chunks and calls .decode('utf-8') on each chunk independently as it arrives. A UnicodeDecodeError occurs partway through an otherwise well-formed stream. What is the most likely explanation?",
+      "choices": [
+        "A multi-byte UTF-8 character was split across two chunk boundaries, so a chunk boundary — not the data itself — produced an incomplete sequence",
+        "The socket definitely sent corrupted bytes",
+        "UTF-8 cannot be used with sockets at all",
+        "decode() always fails on the first call regardless of content"
+      ],
+      "answer": "A multi-byte UTF-8 character was split across two chunk boundaries, so a chunk boundary — not the data itself — produced an incomplete sequence"
+    },
+    {
+      "id": "cumulative-unit5-default-factory-independence",
+      "type": "multiple-choice",
+      "prompt": "Cumulative (Unit 5): A dataclass field is declared as history: list = field(default_factory=list). Two separately constructed instances each append to their own history. Do they interfere with each other?",
+      "choices": [
+        "No — default_factory calls list() fresh for every new instance, so each instance's history list is independent",
+        "Yes — default_factory still shares one list across all instances, identically to a bare mutable default",
+        "It depends on whether the dataclass is frozen",
+        "Only the first instance gets a real list; later instances get None"
+      ],
+      "answer": "No — default_factory calls list() fresh for every new instance, so each instance's history list is independent"
+    },
+    {
+      "id": "cumulative-unit5-match-args-literal-bind",
+      "type": "multiple-choice",
+      "prompt": "Cumulative (Unit 5): A dataclass Point has fields x, y. Matching case Point(1, y): against Point(1, 7) — what must be true for this case to match, and what does it bind?",
+      "choices": [
+        "The instance's x field must equal 1; if so, the case matches and y binds to the instance's y field (7)",
+        "The case matches unconditionally regardless of x, binding y to 1",
+        "Positional patterns cannot be combined with a literal like 1 in the same pattern",
+        "It matches only if both x and y equal 1"
+      ],
+      "answer": "The instance's x field must equal 1; if so, the case matches and y binds to the instance's y field (7)"
+    }
+  ],
+  "practical": {
+    "title": "Folder tree ownership practical",
+    "instructions": "Complete the folders package without changing public names or evaluator assets. Folder.add_file(filename) raises ValueError for a duplicate name within that folder. Folder.files returns a defensive copy of the file-name list: mutating the returned list must never change what the folder itself reports, and must never let a caller bypass the duplicate-name invariant. Folder.add_subfolder(folder) raises ValueError if the identical Folder object is added twice. Folder.subfolders returns a defensive copy of the LIST of children: mutating the returned list must never change the folder's actual children, but the Folder objects inside that list are deliberately the real, live children. Folder.subfolder_by_name(name) returns the actual live child Folder (not a copy) so a caller can navigate into it and mutate it through its own methods, or None if no child has that name. Private checks and constraints run once on submission.",
+    "starter": "assessment/starter",
+    "entry_file": "folders/tree.py",
+    "test_command": ["python3", "{assessment}/assessment/private_checks.py", "{workspace}"],
+    "constraints": [
+      {
+        "id": "syntax",
+        "command": ["python3", "-m", "compileall", "-q", "{workspace}"]
+      },
+      {
+        "id": "format-tree",
+        "command": ["black", "--check", "--quiet", "{workspace}/folders/tree.py"]
+      }
+    ],
+    "rubric": [
+      {
+        "id": "protocol-correctness",
+        "description": "Duplicate-name invariants, defensive list copies, and live child navigation are all correct and mutually consistent",
+        "max_score": 4
+      },
+      {
+        "id": "clarity",
+        "description": "Names and control flow are clear without needless complexity",
+        "max_score": 4
+      },
+      {
+        "id": "alias-defense",
+        "description": "Learner can explain, in writing, every alias that remains reachable from outside a Folder (in particular, live child Folder objects returned by subfolders/subfolder_by_name) and why each remaining alias is safe rather than a corruption risk",
+        "max_score": 4
+      }
+    ],
+    "rubric_passing_score": 0.75
+  }
+}

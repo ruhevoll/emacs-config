@@ -9,12 +9,17 @@
      "e8bd9bbf6506afca133125b0be48b1f033b1c8647c628652ab7a2fe065c10ef0"
      default))
  '(package-selected-packages
-   '(all-the-icons auctex auctex-latexmk avy citar citar-embark
-		   citar-org-roam corfu doom-modeline doom-themes embark evil
-		   evil-collection evil-org magit nerd-icons org-appear
-		   org-drill org-fragtog org-journal org-modern org-roam
-		   org-super-agenda pdf-tools projectile svg-lib which-key
-		   yasnippet yasnippet-snippets)))
+   '(ace-window all-the-icons auctex auctex-latexmk avy blamer
+		   browse-at-remote citar citar-embark citar-org-roam
+		   consult corfu dape diff-hl doom-modeline doom-themes
+		   eldoc-box embark embark-consult evil evil-collection
+		   evil-org forge imenu-list indent-bars magit marginalia
+		   nerd-icons orderless org-appear org-drill org-fragtog
+		   org-journal org-modern org-roam org-super-agenda
+		   pdf-tools perspective popper projectile
+		   rainbow-delimiters svg-lib treemacs treemacs-evil
+		   treemacs-nerd-icons treemacs-projectile vertico vterm
+		   which-key yasnippet yasnippet-snippets)))
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.

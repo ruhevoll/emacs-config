@@ -1,0 +1,288 @@
+{
+  "passing_score": 0.85,
+  "questions": [
+    {
+      "id": "hashable-key-requirement",
+      "type": "multiple-choice",
+      "prompt": "What must be true of an object used as a dictionary key?",
+      "choices": [
+        "It must be hashable, and its hash must not change while it is a key",
+        "It must be a string or a number",
+        "It must support ordering with <",
+        "It must define __len__"
+      ],
+      "answer": "It must be hashable, and its hash must not change while it is a key"
+    },
+    {
+      "id": "list-key-typeerror",
+      "type": "multiple-choice",
+      "prompt": "Why does {[1, 2]: 'a'} raise TypeError?",
+      "choices": [
+        "Lists are mutable and therefore unhashable",
+        "Dictionaries can only have string keys",
+        "The list has more than one element",
+        "TypeError here is unrelated to hashing"
+      ],
+      "answer": "Lists are mutable and therefore unhashable"
+    },
+    {
+      "id": "get-vs-bracket",
+      "type": "multiple-choice",
+      "prompt": "What is the key difference between d.get(key) and d[key] when key is absent?",
+      "choices": [
+        "d.get returns None (or a supplied default) instead of raising KeyError",
+        "d.get raises KeyError while d[key] does not",
+        "They are identical in every case",
+        "d.get always raises TypeError for a missing key"
+      ],
+      "answer": "d.get returns None (or a supplied default) instead of raising KeyError"
+    },
+    {
+      "id": "setdefault-behavior",
+      "type": "multiple-choice",
+      "prompt": "What does d.setdefault(key, default) do when key is already present?",
+      "choices": [
+        "Returns the existing value and leaves the dictionary unchanged",
+        "Overwrites the existing value with default",
+        "Raises KeyError",
+        "Removes the key"
+      ],
+      "answer": "Returns the existing value and leaves the dictionary unchanged"
+    },
+    {
+      "id": "defaultdict-factory",
+      "type": "multiple-choice",
+      "prompt": "What does collections.defaultdict(list) do when a missing key is accessed?",
+      "choices": [
+        "Calls list() with no arguments to create a default, stores it under that key, and returns it",
+        "Raises KeyError immediately",
+        "Returns None without storing anything",
+        "Passes the missing key into the factory function"
+      ],
+      "answer": "Calls list() with no arguments to create a default, stores it under that key, and returns it"
+    },
+    {
+      "id": "missing-method-persistence",
+      "type": "multiple-choice",
+      "prompt": "What must a __missing__ override do to make a value created for one lookup available on the next lookup of the same key?",
+      "choices": [
+        "Store the newly created default into the mapping (self[key] = value) before returning it",
+        "Raise StopIteration",
+        "Call super().__missing__ recursively",
+        "Return a generator instead of a value"
+      ],
+      "answer": "Store the newly created default into the mapping (self[key] = value) before returning it"
+    },
+    {
+      "id": "counter-basic",
+      "type": "multiple-choice",
+      "prompt": "What does Counter('aab') count?",
+      "choices": [
+        "'a' twice and 'b' once",
+        "'a' once and 'b' twice",
+        "Three distinct characters, each once",
+        "It raises TypeError because strings are immutable"
+      ],
+      "answer": "'a' twice and 'b' once"
+    },
+    {
+      "id": "counter-arithmetic",
+      "type": "multiple-choice",
+      "prompt": "What is Counter({'a': 2}) + Counter({'a': -3})?",
+      "choices": [
+        "Counter() — counts are summed key-wise and non-positive results are dropped",
+        "Counter({'a': -1}) — negative counts are kept",
+        "It raises TypeError because Counters cannot be added",
+        "Counter({'a': 5}) — the counts are combined by absolute value"
+      ],
+      "answer": "Counter() — counts are summed key-wise and non-positive results are dropped"
+    },
+    {
+      "id": "counter-missing-key",
+      "type": "multiple-choice",
+      "prompt": "What does Counter()['unseen'] return for a key never added?",
+      "choices": [
+        "0, because Counter defines __missing__ to return zero instead of raising",
+        "Raises KeyError",
+        "None",
+        "Raises AttributeError"
+      ],
+      "answer": "0, because Counter defines __missing__ to return zero instead of raising"
+    },
+    {
+      "id": "chainmap-lookup-order",
+      "type": "multiple-choice",
+      "prompt": "In ChainMap(a, b, c), which mapping is searched first for a key lookup?",
+      "choices": [
+        "a, the first mapping given",
+        "c, the last mapping given",
+        "All three simultaneously, raising on any conflict",
+        "Whichever mapping was modified most recently"
+      ],
+      "answer": "a, the first mapping given"
+    },
+    {
+      "id": "chainmap-write-target",
+      "type": "multiple-choice",
+      "prompt": "Given chain = ChainMap(a, b, c), where does chain[key] = value write, even if key already exists in b?",
+      "choices": [
+        "Into a, the first mapping, always",
+        "Into b, wherever the key currently exists",
+        "Into all three mappings",
+        "Into c, the last mapping"
+      ],
+      "answer": "Into a, the first mapping, always"
+    },
+    {
+      "id": "userdict-vs-dict-subclass",
+      "type": "multiple-choice",
+      "prompt": "Why might you subclass collections.UserDict instead of dict directly when overriding __setitem__ for key normalization?",
+      "choices": [
+        "UserDict stores data in a plain internal dict (self.data), so your overrides reliably intercept access without dict's internal shortcuts bypassing them",
+        "UserDict is faster than dict for every operation",
+        "dict cannot be subclassed at all",
+        "UserDict is required for a class to be hashable"
+      ],
+      "answer": "UserDict stores data in a plain internal dict (self.data), so your overrides reliably intercept access without dict's internal shortcuts bypassing them"
+    },
+    {
+      "id": "view-set-like",
+      "type": "multiple-choice",
+      "prompt": "What does d.keys() & other.keys() compute?",
+      "choices": [
+        "The set of keys present in both dictionaries",
+        "A new dictionary merging both",
+        "A KeyError if the dictionaries differ",
+        "A list of all keys from both, with duplicates"
+      ],
+      "answer": "The set of keys present in both dictionaries"
+    },
+    {
+      "id": "view-liveness",
+      "type": "multiple-choice",
+      "prompt": "You hold a reference to d.items(), then add a new key to d. What happens to that items view?",
+      "choices": [
+        "It reflects the addition automatically, since a view is a live window onto the dictionary",
+        "It stays frozen at the moment it was created",
+        "Reading it now raises RuntimeError immediately",
+        "It silently becomes an empty view"
+      ],
+      "answer": "It reflects the addition automatically, since a view is a live window onto the dictionary"
+    },
+    {
+      "id": "dict-union-operator",
+      "type": "multiple-choice",
+      "prompt": "What does {'a': 1} | {'a': 2, 'b': 3} evaluate to?",
+      "choices": [
+        "{'a': 2, 'b': 3} — the right operand wins on conflicting keys",
+        "{'a': 1, 'b': 3} — the left operand wins on conflicting keys",
+        "It raises TypeError because the keys overlap",
+        "A dictionary with two separate entries for 'a'"
+      ],
+      "answer": "{'a': 2, 'b': 3} — the right operand wins on conflicting keys"
+    },
+    {
+      "id": "dict-update-vs-pipe",
+      "type": "multiple-choice",
+      "prompt": "How does d.update(other) differ from d = d | other?",
+      "choices": [
+        "update mutates d in place; | builds and returns a new dictionary, leaving the original d unchanged unless reassigned",
+        "They are exactly equivalent in every way",
+        "update only works when the two dicts have identical keys",
+        "| mutates d in place while update returns a new dict"
+      ],
+      "answer": "update mutates d in place; | builds and returns a new dictionary, leaving the original d unchanged unless reassigned"
+    },
+    {
+      "id": "set-difference-vs-symmetric",
+      "type": "multiple-choice",
+      "prompt": "What is the difference between a - b and a ^ b for sets a and b?",
+      "choices": [
+        "a - b keeps only elements in a but not b; a ^ b keeps elements in exactly one of the two sets",
+        "They always produce the same result",
+        "a - b is the same as b - a",
+        "a ^ b is only defined for sets of equal size"
+      ],
+      "answer": "a - b keeps only elements in a but not b; a ^ b keeps elements in exactly one of the two sets"
+    },
+    {
+      "id": "subset-test",
+      "type": "multiple-choice",
+      "prompt": "What does a <= b test for sets a and b?",
+      "choices": [
+        "Whether every element of a is also in b (a is a subset of b)",
+        "Whether a and b are equal",
+        "Whether a has fewer elements than b, regardless of contents",
+        "Whether a and b are disjoint"
+      ],
+      "answer": "Whether every element of a is also in b (a is a subset of b)"
+    },
+    {
+      "id": "match-mapping-pattern-rest",
+      "type": "multiple-choice",
+      "prompt": "Given subject {'status': 'open', 'id': 3, 'owner': 'Kai'}, what does case {'status': 'open', **rest}: bind rest to?",
+      "choices": [
+        "{'id': 3, 'owner': 'Kai'} — the keys not otherwise matched",
+        "A dict containing every key, including 'status'",
+        "A list of the remaining values only",
+        "It raises TypeError because ** is not allowed in mapping patterns"
+      ],
+      "answer": "{'id': 3, 'owner': 'Kai'} — the keys not otherwise matched"
+    },
+    {
+      "id": "mapping-pattern-extra-keys",
+      "type": "multiple-choice",
+      "prompt": "Does a mapping pattern like case {'status': 'open'}: require the subject dict to contain only the key 'status' and nothing else?",
+      "choices": [
+        "No — a mapping pattern matches if the specified keys are present with matching values, regardless of extra keys",
+        "Yes — any extra key causes the pattern to fail",
+        "Yes, but only when the subject is a dict rather than another mapping type",
+        "No such pattern is valid Python syntax"
+      ],
+      "answer": "No — a mapping pattern matches if the specified keys are present with matching values, regardless of extra keys"
+    }
+  ],
+  "practical": {
+    "title": "Menu catalog practical",
+    "instructions": "Complete the menu package without changing public names or evaluator assets. normalize_dish strips whitespace and casefolds a dish name. Catalog is a UserDict whose __setitem__, __getitem__, and __contains__ all normalize the given name before delegating to storage, and whose __missing__ returns self.default_price (configured at construction, default 0.0) for a dish never set, rather than raising; re-setting a dish under different casing overwrites the same entry. merge_menus(base, specials) normalizes both mappings' keys and returns a new dict in which specials overrides base on a conflicting normalized key, without mutating either argument. build_tag_index inverts a dish-name-to-tags mapping into a tag-to-set-of-dishes index. dishes_with_all_tags and dishes_with_any_tag return, respectively, the intersection and union of the indexed dish sets for the given tags, and both return an empty set when given no tags. render_catalog and render_tag_summary emit the exact stable reports documented in README.org. Private checks and constraints run once on submission.",
+    "starter": "assessment/starter",
+    "entry_file": "menu/catalog.py",
+    "test_command": ["python3", "{assessment}/assessment/private_checks.py", "{workspace}"],
+    "constraints": [
+      {
+        "id": "syntax",
+        "command": ["python3", "-m", "compileall", "-q", "{workspace}"]
+      },
+      {
+        "id": "format-catalog",
+        "command": ["black", "--check", "--quiet", "{workspace}/menu/catalog.py"]
+      },
+      {
+        "id": "format-tags",
+        "command": ["black", "--check", "--quiet", "{workspace}/menu/tags.py"]
+      },
+      {
+        "id": "format-report",
+        "command": ["black", "--check", "--quiet", "{workspace}/menu/report.py"]
+      }
+    ],
+    "rubric": [
+      {
+        "id": "protocol-correctness",
+        "description": "Normalization, missing-key default, merge precedence, and set-algebra semantics are all correct and mutually consistent",
+        "max_score": 4
+      },
+      {
+        "id": "clarity",
+        "description": "Names and control flow are clear without needless complexity",
+        "max_score": 4
+      },
+      {
+        "id": "design-defense",
+        "description": "Learner can defend, in writing, why __missing__ (rather than raising) was appropriate for an unknown dish, and why the chosen merge order determines which price wins",
+        "max_score": 4
+      }
+    ],
+    "rubric_passing_score": 0.75
+  }
+}

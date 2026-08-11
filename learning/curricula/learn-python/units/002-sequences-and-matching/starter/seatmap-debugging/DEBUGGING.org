@@ -1,0 +1,9 @@
+#+title: Debugging log
+
+* Investigation
+
+- Symptom:
+- Hypothesis:
+- Breakpoint and observation:
+- Root cause:
+- Correction:
