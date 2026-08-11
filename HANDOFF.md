@@ -11,6 +11,15 @@ don't clean unless asked.
 
 ---
 
+## After pulling on a new machine
+
+- Run **`M-x my/treesit-install-grammars`** once (`init-treesit.el`). The
+  compiled `.so` grammars in `tree-sitter/` are machine/arch-specific and
+  gitignored, so `python-ts-mode`/`c-ts-mode`/`c++-ts-mode`/`rust-ts-mode`
+  will error on file open until this has been run.
+
+---
+
 ## Environment constraints (load-bearing)
 
 - **This sandbox has no graphical display.** `svg-lib-tag`, `svg-image` sizing
